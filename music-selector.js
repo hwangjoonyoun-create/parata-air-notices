@@ -16,6 +16,7 @@
     audio.loop = false;
     var tracks = [], current = null, wanted = false, pending = false, generation = 0;
     var selected = null, failures = 0, skipTimer = null, scan = null, refreshTimer = null;
+    var lastRefreshAt = 0;
     var storageKey = 'parata-selected-music-v1';
     var site = 'https://hwangjoonyoun-create.github.io/parata-air-notices/';
     try {
@@ -45,6 +46,7 @@
       menu.hidden = !show;
       selectButton.setAttribute('aria-expanded',String(show));
       titleButton.setAttribute('aria-expanded',String(show));
+      if (show && Date.now() - lastRefreshAt > 15000) refreshList();
     }
     function update() {
       var playing = wanted && !audio.paused;
@@ -56,7 +58,7 @@
     }
     function selectionMessage() {
       var count = activeTracks().length;
-      message(count ? count + '곡 선택 · 체크한 곡만 파일명 순서로 반복 재생합니다.' : '반복 재생할 곡을 한 곡 이상 체크해 주세요.');
+      message(count ? tracks.length + '곡 중 ' + count + '곡 선택 · 체크한 곡만 반복 재생합니다.' : '반복 재생할 곡을 한 곡 이상 체크해 주세요.');
       startSelected.disabled = count === 0;
     }
     function clearSkip() { if (skipTimer !== null) { clearTimeout(skipTimer); skipTimer = null; } }
@@ -140,7 +142,7 @@
       var timer, controller=typeof AbortController==='function'?new AbortController():null;
       var options={cache:'no-store'};if(controller)options.signal=controller.signal;
       var timeout=new Promise(function(_,reject){timer=setTimeout(function(){if(controller)controller.abort();reject(Error('Timeout'));},15000);});
-      scan=Promise.race([fetch(site+'music/playlist.json?v='+Math.floor(Date.now()/300000),options),timeout]).then(function(r){if(!r.ok)throw Error('Playlist');return r.json();}).then(apply).catch(function(){
+      scan=Promise.race([fetch(site+'music/playlist.json?v='+Date.now(),options),timeout]).then(function(r){if(!r.ok)throw Error('Playlist');return r.json();}).then(function(entries){apply(entries);lastRefreshAt=Date.now();}).catch(function(){
         if (!tracks.length) message('음악 목록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
       }).then(function(){clearTimeout(timer);scan=null;});
       return scan;

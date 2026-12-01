@@ -133,7 +133,7 @@
     }
     function apply(entries) {
       if (!Array.isArray(entries)) throw Error('Invalid playlist');
-      tracks=entries.filter(function (e) { return e.type==='file' && typeof e.name==='string' && e.path==='music/'+e.name && /\.(mp3|m4a|aac|ogg|wav|flac|opus)$/i.test(e.name); }).map(function(e){return {name:e.name,path:e.path,url:site+e.path.split('/').map(encodeURIComponent).join('/')};}).sort(function(a,b){return a.name.localeCompare(b.name,'ko',{numeric:true});});
+      tracks=entries.filter(function (e) { return e.type==='file' && typeof e.name==='string' && e.path==='music/'+e.name && /\.(mp3|m4a|aac|ogg|wav|flac|opus)$/i.test(e.name); }).map(function(e){return {name:e.name,path:e.path,url:site+e.path.split('/').map(encodeURIComponent).join('/')+(e.revision?'?v='+encodeURIComponent(e.revision):'')};}).sort(function(a,b){return a.name.localeCompare(b.name,'ko',{numeric:true});});
       if (current && !tracks.some(function(t){return t.path===current.path;})) { if (wanted) next(); else current=null; }
       draw();
     }

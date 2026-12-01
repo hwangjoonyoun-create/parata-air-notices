@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'music/**'
+      - 'christmas-theme.js'
       - '.github/workflows/deploy-notices.yml'
   workflow_dispatch:
 
@@ -37,6 +38,11 @@ jobs:
           target = Path('_site')
           target.mkdir(exist_ok=True)
           shutil.copy2('index.html', target / 'index.html')
+          theme = Path('christmas-theme.js')
+          if theme.exists():
+              shutil.copy2(theme, target / theme.name)
+              page = target / 'index.html'
+              page.write_text(page.read_text(encoding='utf-8') + '\n<script src="christmas-theme.js?v=20261201"></script>\n', encoding='utf-8')
           folder = target / 'music'
           folder.mkdir(exist_ok=True)
           tracks = []

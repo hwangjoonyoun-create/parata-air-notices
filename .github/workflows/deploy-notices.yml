@@ -46,42 +46,6 @@ jobs:
             music-normalized-v1-${{ runner.os }}-
       - name: Verify loudness normalization
         run: python normalize_music.py --self-test
-      - name: Prepare lounge videos
-        if: ${{ hashFiles('lounge/index.html') != '' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p lounge/media
-          for clip in 01 02 03 04 05 06; do
-            curl --fail --silent --show-error --location --retry 3 \
-              "https://github.com/${GITHUB_REPOSITORY}/releases/download/lounge-media-v2/${clip}.mp4" \
-              --output "${RUNNER_TEMP}/lounge-${clip}.mp4"
-            source_file="$RUNNER_TEMP/lounge-$clip.mp4"
-            output="lounge/media/$clip.mp4"
-            audio_input=()
-            audio_map=()
-            audio_stream=$(ffprobe -v error -select_streams a:0 -show_entries stream=index -of csv=p=0 "$source_file")
-            if [[ -n "$audio_stream" ]]; then
-              source_audio="$RUNNER_TEMP/lounge-$clip-source.wav"
-              normalized_audio="$RUNNER_TEMP/lounge-$clip-normalized.wav"
-              ffmpeg -hide_banner -loglevel error -nostdin -y \
-                -i "$source_file" -map 0:a:0 -vn -c:a pcm_s24le "$source_audio"
-              python -c 'import sys; from normalize_music import normalize_file; normalize_file(*sys.argv[1:])' \
-                "$source_audio" "$normalized_audio"
-              audio_input=(-i "$normalized_audio")
-              audio_map=(-map 1:a:0 -c:a aac -b:a 160k)
-            fi
-            ffmpeg -hide_banner -loglevel error -nostdin -y \
-              -i "$source_file" "${audio_input[@]}" -map 0:v:0 "${audio_map[@]}" \
-              -vf "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
-              -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p \
-              -movflags +faststart "$output"
-            if [[ -n "$audio_stream" ]]; then
-              python -c 'import sys; from normalize_music import measure; s = measure(sys.argv[1]); print(sys.argv[1], s["input_i"], "LUFS,", s["input_tp"], "dBTP")' "$output"
-            else
-              printf '%s has no audio track\n' "$output"
-            fi
-          done
       - name: Build site and music list
         shell: python
         run: |

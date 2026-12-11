@@ -5,76 +5,14 @@
 <title>파라타항공 라운지 영상</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: #000; color: #fff; font-family: sans-serif; }
-  video { display: block; width: 100%; height: 100%; object-fit: contain; }
-  #status { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; }
+  video { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+  video.is-visible { visibility: visible; }
+  #status { position: absolute; z-index: 1; left: 0; right: 0; bottom: 6%; text-align: center; pointer-events: none; }
 </style>
 <body>
-<video id="screen" autoplay muted playsinline preload="auto" aria-label="파라타항공 라운지 영상"></video>
+<video id="screen" class="is-visible" muted playsinline preload="auto" aria-label="파라타항공 라운지 영상"></video>
+<video id="standby" muted playsinline preload="none" aria-hidden="true"></video>
 <p id="status" role="status" hidden></p>
-<script>
-  (function () {
-    var playlist = ['media/01.mp4?v=lounge-2', 'media/04.mp4?v=lounge-2', 'media/02.mp4?v=lounge-2', 'media/05.mp4?v=lounge-2', 'media/03.mp4?v=lounge-2', 'media/06.mp4?v=lounge-2'];
-    var video = document.getElementById('screen');
-    var status = document.getElementById('status');
-    var index = 0;
-    var failures = 0;
-    var retry;
-
-    function play() {
-      var result = video.play();
-      if (result && typeof result.catch === 'function') {
-        result.catch(function (error) {
-          if (error.name !== 'NotAllowedError' || !video.paused) return;
-          status.textContent = '리모컨의 확인 버튼을 눌러 재생하세요.';
-          status.hidden = false;
-        });
-      }
-    }
-
-    function load() {
-      clearTimeout(retry);
-      video.src = playlist[index];
-      play();
-    }
-
-    function advance() {
-      index = (index + 1) % playlist.length;
-      load();
-    }
-
-    video.addEventListener('ended', advance);
-    video.addEventListener('playing', function () {
-      failures = 0;
-      status.hidden = true;
-    });
-    video.addEventListener('error', function () {
-      failures += 1;
-      if (failures >= playlist.length) {
-        status.textContent = '영상을 불러오는 중입니다. 잠시 후 다시 시도합니다.';
-        status.hidden = false;
-        retry = setTimeout(function () { failures = 0; load(); }, 15000);
-        return;
-      }
-      retry = setTimeout(advance, 500);
-    });
-
-    function startWithSound() {
-      video.muted = false;
-      if (video.error) load();
-      else play();
-      var enterFullscreen = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-      if (enterFullscreen && !document.fullscreenElement && !document.webkitFullscreenElement) {
-        var result = enterFullscreen.call(document.documentElement);
-        if (result && typeof result.catch === 'function') result.catch(function () {});
-      }
-    }
-
-    video.addEventListener('click', startWithSound);
-    document.addEventListener('keydown', function (event) {
-      if ((event.key === 'Enter' || event.keyCode === 13) && !event.repeat) startWithSound();
-    });
-    load();
-  }());
-</script>
+<script src="player.js?v=1"></script>
 </body>
 </html>

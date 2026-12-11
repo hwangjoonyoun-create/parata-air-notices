@@ -1,0 +1,89 @@
+name: Prepare lounge video assets
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: Source release tag, for example lounge-media-v2
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'lounge-media-')
+    concurrency:
+      group: lounge-media-${{ inputs.source_tag || github.event.release.tag_name }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_TAG: ${{ inputs.source_tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Normalize and publish only missing video assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$SOURCE_TAG" =~ ^lounge-media-[a-zA-Z0-9._-]+$ ]]; then
+            echo "Invalid source release tag: $SOURCE_TAG" >&2
+            exit 1
+          fi
+          output_tag="lounge-playback-${SOURCE_TAG#lounge-media-}"
+          gh release view "$SOURCE_TAG" --json assets --jq '.assets[].name | select(test("^[A-Za-z0-9][A-Za-z0-9._-]*\\.mp4$"; "i"))' > "$RUNNER_TEMP/lounge-assets.txt"
+          if [[ ! -s "$RUNNER_TEMP/lounge-assets.txt" ]]; then
+            echo "No compatible MP4 asset names found in $SOURCE_TAG" >&2
+            exit 1
+          fi
+          if ! gh release view "$output_tag" >/dev/null 2>&1; then
+            gh release create "$output_tag" --prerelease --latest=false \
+              --title "라운지 TV 재생 파일 ($SOURCE_TAG)" \
+              --notes "Normalized video assets for the lounge TV playlist."
+          fi
+          gh release view "$output_tag" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/lounge-published.txt"
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          work="$RUNNER_TEMP/lounge-video"
+          mkdir -p "$work/source" "$work/ready"
+          while IFS= read -r clip; do
+            if grep -Fxq -- "$clip" "$RUNNER_TEMP/lounge-published.txt"; then
+              printf 'Reusing %s from %s\n' "$clip" "$output_tag"
+              continue
+            fi
+            gh release download "$SOURCE_TAG" --pattern "$clip" --dir "$work/source"
+            source_file="$work/source/$clip"
+            output="$work/ready/$clip"
+            audio_input=()
+            audio_map=()
+            audio_stream=$(ffprobe -v error -select_streams a:0 -show_entries stream=index -of csv=p=0 "$source_file")
+            if [[ -n "$audio_stream" ]]; then
+              source_audio="$work/source.wav"
+              normalized_audio="$work/normalized.wav"
+              ffmpeg -hide_banner -loglevel error -nostdin -y \
+                -i "$source_file" -map 0:a:0 -vn -c:a pcm_s24le "$source_audio"
+              python -c 'import sys; from normalize_music import normalize_file; normalize_file(*sys.argv[1:])' \
+                "$source_audio" "$normalized_audio"
+              audio_input=(-i "$normalized_audio")
+              audio_map=(-map 1:a:0 -c:a aac -b:a 160k)
+            fi
+            ffmpeg -hide_banner -loglevel error -nostdin -y \
+              -i "$source_file" "${audio_input[@]}" -map 0:v:0 "${audio_map[@]}" \
+              -vf "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+              -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p \
+              -movflags +faststart "$output"
+            if [[ -n "$audio_stream" ]]; then
+              python -c 'import sys; from normalize_music import measure; s = measure(sys.argv[1]); print(sys.argv[1], s["input_i"], "LUFS,", s["input_tp"], "dBTP")' "$output"
+            else
+              printf '%s has no audio track\n' "$output"
+            fi
+            gh release upload "$output_tag" "$output"
+            printf 'Published %s from %s\n' "$clip" "$output_tag"
+          done < "$RUNNER_TEMP/lounge-assets.txt"

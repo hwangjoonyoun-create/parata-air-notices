@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p lounge/media
-          for clip in 01 02 03; do
+          for clip in 01 02; do
             curl --fail --silent --show-error --location --retry 3 \
               "https://github.com/${GITHUB_REPOSITORY}/releases/download/lounge-media-v1/${clip}.mp4" \
               --output "${RUNNER_TEMP}/lounge-${clip}.mp4"

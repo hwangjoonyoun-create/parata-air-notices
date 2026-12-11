@@ -1,6 +1,9 @@
 name: Prepare lounge video assets
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prepare-lounge-media.yml']
   release:
     types: [published]
   workflow_dispatch:
@@ -15,14 +18,14 @@ permissions:
 
 jobs:
   prepare:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'lounge-media-')
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'lounge-media-')
     concurrency:
-      group: lounge-media-${{ inputs.source_tag || github.event.release.tag_name }}
+      group: lounge-media-${{ inputs.source_tag || github.event.release.tag_name || 'lounge-media-v2' }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      SOURCE_TAG: ${{ inputs.source_tag || github.event.release.tag_name }}
+      SOURCE_TAG: ${{ inputs.source_tag || github.event.release.tag_name || 'lounge-media-v2' }}
     steps:
       - uses: actions/checkout@v6
         with:

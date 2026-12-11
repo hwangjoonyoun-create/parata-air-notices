@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'lounge/**'
       - 'music/**'
       - 'christmas-theme.js'
       - 'music-selector.js'
@@ -45,6 +46,22 @@ jobs:
             music-normalized-v1-${{ runner.os }}-
       - name: Verify loudness normalization
         run: python normalize_music.py --self-test
+      - name: Prepare lounge videos
+        if: ${{ hashFiles('lounge/index.html') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p lounge/media
+          for clip in 01 02 03; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/lounge-media-v1/${clip}.mp4" \
+              --output "${RUNNER_TEMP}/lounge-${clip}.mp4"
+            ffmpeg -hide_banner -loglevel error -nostdin -y \
+              -i "${RUNNER_TEMP}/lounge-${clip}.mp4" -map 0:v:0 -map '0:a:0?' \
+              -vf "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+              -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 160k \
+              -movflags +faststart "lounge/media/${clip}.mp4"
+          done
       - name: Build site and music list
         shell: python
         run: |
@@ -59,6 +76,9 @@ jobs:
           target = Path('_site')
           target.mkdir(exist_ok=True)
           shutil.copy2('index.html', target / 'index.html')
+          lounge = Path('lounge')
+          if lounge.is_dir():
+              shutil.copytree(lounge, target / 'lounge', dirs_exist_ok=True)
           import re
           page = target / 'index.html'
           markup = page.read_text(encoding='utf-8')

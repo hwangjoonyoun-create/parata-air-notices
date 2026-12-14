@@ -79,7 +79,7 @@
     slideLoadTimer = setTimeout(function () {
       if (run === slideRun && isSlide()) advance();
     }, 15000);
-    slideFrame.src = item.src;
+    slideFrame.src = item.src + (item.src.indexOf('?') >= 0 ? '&' : '?') + 'v=live-refresh';
   }
 
   function keepAwake() {

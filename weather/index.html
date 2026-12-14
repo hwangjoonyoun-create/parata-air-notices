@@ -281,17 +281,35 @@ function next(i){
   setTimeout(() => { gi = i ?? (gi + 1) % GROUPS.length; render(); grid.classList.remove('fade'); }, 500);
 }
 
+const WX_API_URL = 'https://api.github.com/repos/hwangjoonyoun-create/parata-air-notices/contents/latest.json?ref=weather-data';
+function validWX(j){ return !!j && j.metar && j.taf && Number.isFinite(Date.parse(j.fetched)); }
+async function readWX(url, githubApi) {
+  const response = await fetch(url, {cache:'no-store'});
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  let j = await response.json();
+  if (githubApi) {
+    if (j.encoding !== 'base64' || typeof j.content !== 'string') throw new Error('Invalid GitHub response');
+    j = JSON.parse(atob(j.content.replace(/\s/g, '')));
+  }
+  if (!validWX(j)) throw new Error('Invalid weather data');
+  return j;
+}
 async function load(){
   if(!WX_URL) return;
-  try {
-    const response = await fetch(WX_URL + '?v=' + Math.floor(Date.now() / 60000), {cache:'no-store'});
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const j = await response.json();
-    if (!j || !j.metar || !j.taf || !Number.isFinite(Date.parse(j.fetched))) throw new Error('Invalid weather data');
-    data = {at:j.fetched, metar:j.metar, taf:j.taf};
+  let fresh = null;
+  // The Contents API bypasses raw.githubusercontent.com's longer CDN cache.
+  try { fresh = await readWX(WX_API_URL, true); } catch (error) {}
+  if (!fresh || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
+    try {
+      const backup = await readWX(WX_URL + '?v=' + Math.floor(Date.now() / 60000), false);
+      if (!fresh || Date.parse(backup.fetched) > Date.parse(fresh.fetched)) fresh = backup;
+    } catch (error) {}
+  }
+  if (fresh && (!live || Date.parse(fresh.fetched) >= Date.parse(data.at))) {
+    data = {at:fresh.fetched, metar:fresh.metar, taf:fresh.taf};
     failed = false;
     live = true;
-  } catch (error) {
+  } else {
     failed = true;
   }
   render();

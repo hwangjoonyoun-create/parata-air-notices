@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>라운지 TV 날씨 슬라이드</title>
+<meta name="claude:search" content="승무원 라운지 TV에 띄우는 취항공항 현재 날씨 화면 시제품입니다. 나라별 국기 아래 공항 카드를 세로로 놓고 METAR를 풀어 기온, 바람, 시정, 구름, QNH와 비행 기상 등급을 크게 보여 주고 TAF 변화 한 줄을 붙입니다. 짙은 남색 TV 화면에 두 장이 번갈아 돌며, 위쪽에 KST와 UTC 시계가 있습니다. 공항 날씨 보드, 디지털 사이니지라고도 부릅니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--card:#142050;--line:#24326e;--ink:#f4f6ff;--mute:#9fb0e6;--vfr:#3ecf7a;--mvfr:#4c8dff;--ifr:#ff4d4f;--lifr:#e05cf0;--acc:#f7e463}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+body{font-family:Pretendard,"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;display:flex;flex-direction:column;padding:44px 64px 36px}
+header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--line);padding-bottom:18px}
+h1{margin:0;font-size:52px;font-weight:800;letter-spacing:-.01em;line-height:1.05}
+#group{margin-top:8px;font-size:26px;color:var(--mute);font-weight:500}
+.clocks{display:flex;gap:48px;text-align:right}
+.clk b{display:block;font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.clk span{font-size:24px;color:var(--mute)}
+.clk.z b{color:var(--acc)}
+main{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;padding-top:16px;align-content:start}
+.col{display:flex;flex-direction:column;gap:12px}
+.ctry{display:flex;align-items:center;gap:18px;height:64px;margin-top:4px}
+.ctry svg{height:50px;width:auto;border-radius:4px;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.ctry b{font-size:34px;font-weight:800}
+.ctry span{font-size:22px;color:var(--mute)}
+.ctry.more{margin-top:20px}
+.c{background:var(--card);border-radius:16px;height:158px;padding:14px 24px 12px 22px;display:grid;grid-template-columns:250px 140px minmax(0,1fr);grid-template-rows:1fr auto;column-gap:20px;border-left:10px solid var(--cat)}
+.a{display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.id{font-size:36px;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:12px}
+.cat{font-size:19px;font-weight:800;padding:3px 10px;border-radius:8px;background:var(--cat);color:#06102b;letter-spacing:0}
+.nm{font-size:26px;font-weight:600}
+.lt{font-size:19px;color:var(--mute);margin-top:2px}
+.t{font-size:76px;font-weight:800;line-height:1;align-self:center;font-variant-numeric:tabular-nums}
+.d{align-self:center;display:flex;flex-direction:column;gap:2px;line-height:1.35}
+dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 12px;margin:0;font-size:22px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wx{font-size:22px;font-weight:700;color:var(--acc);min-height:26px}
+.taf{grid-column:1/-1;font-size:19px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid var(--line);padding-top:6px;line-height:1.3}
+.taf b{color:var(--ink);font-weight:700}
+footer{display:flex;align-items:center;justify-content:space-between;font-size:22px;color:var(--mute);padding-top:20px}
+.dots{display:flex;gap:14px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--line);cursor:pointer}.dots i.on{background:var(--acc)}
+.legend{display:flex;gap:22px}.legend span::before{content:"";display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-2px;background:var(--k)}
+#note{color:var(--acc)}
+@media(prefers-reduced-motion:no-preference){main{transition:opacity .6s}main.fade{opacity:0}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div><h1>현재 날씨 · 취항공항</h1><div id="group"></div></div>
+    <div class="clocks">
+      <div class="clk"><b id="kst">--:--</b><span>KST 서울</span></div>
+      <div class="clk z"><b id="utc">--:--Z</b><span>UTC</span></div>
+    </div>
+  </header>
+  <main id="grid"></main>
+  <footer>
+    <div class="legend"><span style="--k:var(--vfr)">VFR</span><span style="--k:var(--mvfr)">MVFR</span><span style="--k:var(--ifr)">IFR</span><span style="--k:var(--lifr)">LIFR</span></div>
+    <div class="dots" id="dots"></div>
+    <div><span id="src">METAR·TAF aviationweather.gov · 라운지 참고용</span> · <span id="note"></span></div>
+  </footer>
+</div>
+<script>
+{
+// 실제 TV용으로 올릴 때는 이 주소에 날씨 함수 주소를 넣습니다. 비워 두면 아래 고정 자료로 보여 줍니다.
+const WX_URL = 'https://raw.githubusercontent.com/hwangjoonyoun-create/parata-air-notices/weather-data/latest.json';
+const REFRESH = 30 * 60 * 1000, SLIDE = 12000;
+
+const AP = {
+  RKSI:['인천','Asia/Seoul'], RKSS:['김포','Asia/Seoul'], RKPC:['제주','Asia/Seoul'], RKNY:['양양','Asia/Seoul'],
+  RJAA:['나리타','Asia/Tokyo'], RJBB:['간사이','Asia/Tokyo'], RJCC:['삿포로 신치토세','Asia/Tokyo'],
+  VVDN:['다낭','Asia/Ho_Chi_Minh'], VVCR:['나트랑 깜라인','Asia/Ho_Chi_Minh'], VVNB:['하노이','Asia/Ho_Chi_Minh'],
+  ZGSZ:['선전','Asia/Shanghai'], KLAX:['로스앤젤레스','America/Los_Angeles']
+};
+const KR_FLAG = (() => {
+  const bar = (y, solid) => solid ? '<rect x="-3" y="' + (y - .5) + '" width="6" height="1"/>' : '<rect x="-3" y="' + (y - .5) + '" width="2.65" height="1"/><rect x=".35" y="' + (y - .5) + '" width="2.65" height="1"/>';
+  const tri = (x, y, r, p) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' + bar(-1.75, p[0]) + bar(0, p[1]) + bar(1.75, p[2]) + '</g>';
+  return '<svg viewBox="0 0 36 24" aria-label="대한민국 국기"><rect width="36" height="24" fill="#fff"/><g transform="rotate(33.69 18 12)"><circle cx="18" cy="12" r="6" fill="#0047a0"/><path d="M12 12A6 6 0 0 1 24 12A3 3 0 0 1 18 12A3 3 0 0 0 12 12Z" fill="#cd2e3a"/></g><g fill="#000">' +
+    tri(9.26, 6.18, -56.31, [1,1,1]) + tri(26.74, 6.18, 56.31, [0,1,0]) + tri(9.26, 17.82, 56.31, [1,0,1]) + tri(26.74, 17.82, -56.31, [0,0,0]) + '</g></svg>';
+})();
+const star = (cx, cy, r, rot) => { let d = ''; for(let i = 0; i < 10; i++){ const a = (rot - 90 + i * 36) * Math.PI / 180, rr = i % 2 ? r * .382 : r; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; };
+const FLAGS = {
+  KR: KR_FLAG,
+  JP: '<svg viewBox="0 0 36 24" aria-label="일본 국기"><rect width="36" height="24" fill="#fff"/><circle cx="18" cy="12" r="7.2" fill="#bc002d"/></svg>',
+  VN: '<svg viewBox="0 0 36 24" aria-label="베트남 국기"><rect width="36" height="24" fill="#da251d"/><path d="' + star(18, 12.6, 7.2, 0) + '" fill="#ffcd00"/></svg>',
+  CN: '<svg viewBox="0 0 30 20" aria-label="중국 국기"><rect width="30" height="20" fill="#ee1c25"/><g fill="#ffde00"><path d="' + star(5, 5, 3, 0) + '"/><path d="' + star(10, 2, 1, 23) + '"/><path d="' + star(12, 4, 1, 46) + '"/><path d="' + star(12, 7, 1, 70) + '"/><path d="' + star(10, 9, 1, 20) + '"/></g></svg>',
+  US: (() => { let s = '<svg viewBox="0 0 38 20" aria-label="미국 국기"><rect width="38" height="20" fill="#fff"/>'; for(let i = 0; i < 13; i += 2) s += '<rect y="' + (i * 20 / 13).toFixed(3) + '" width="38" height="' + (20 / 13).toFixed(3) + '" fill="#b22234"/>'; s += '<rect width="15.2" height="10.77" fill="#3c3b6e"/><g fill="#fff">'; for(let r = 0; r < 5; r++) for(let c = 0; c < 6; c++) s += '<circle cx="' + (1.3 + c * 2.5 + (r % 2) * 1.25) + '" cy="' + (1.2 + r * 2.1) + '" r=".45"/>'; return s + '</g></svg>'; })()
+};
+const C = {
+  KR:{name:'대한민국', ids:['RKSI','RKSS','RKPC','RKNY']},
+  JP:{name:'일본', ids:['RJAA','RJBB','RJCC']},
+  VN:{name:'베트남', ids:['VVDN','VVCR','VVNB']},
+  CN:{name:'중국', ids:['ZGSZ']},
+  US:{name:'미국', ids:['KLAX']}
+};
+// 한 화면 = 두 칸, 칸마다 나라(국기) 아래 도시를 세로로
+const GROUPS = [
+  {name:'국내 · 일본', cols:[['KR'], ['JP']]},
+  {name:'동남아 · 중국 · 미주', cols:[['VN'], ['CN', 'US']]}
+];
+
+// 시제품용 고정 자료: 2026-12-13 0000Z 전후 실제 관측·예보 원문 (aviationweather.gov)
+const SNAP = {at:'2026-12-13T00:00:00Z', metar:{
+  RKSI:'METAR RKSI 130000Z 04009KT CAVOK 03/M00 Q1028 NOSIG',
+  RKSS:'METAR RKSS 130000Z 31005KT CAVOK 02/01 Q1029 NOSIG',
+  RKPC:'METAR RKPC 130000Z 10006KT 9999 BKN030 BKN080 13/09 Q1024 NOSIG',
+  RKNY:'METAR RKNY 130000Z 28005KT 9999 SCT020 BKN070 05/00 Q1029 NOSIG',
+  RJAA:'METAR RJAA 130000Z 01009KT CAVOK 09/05 Q1029 NOSIG',
+  RJBB:'METAR RJBB 130000Z 06008KT 9999 FEW015 SCT180 BKN/// 12/07 Q1027 NOSIG',
+  RJCC:'METAR RJCC 130000Z VRB02KT 9999 -SHSN FEW020 BKN050 M06/M06 Q1028',
+  VVDN:'METAR VVDN 130000Z 23003KT 6000 FEW003 25/24 Q1013 NOSIG',
+  VVCR:'METAR VVCR 130000Z 31003KT 280V360 9999 FEW017 BKN042 27/24 Q1013 NOSIG',
+  VVNB:'METAR VVNB 130000Z 00000KT 3700 -DZ BR BKN007 BKN009 OVC011 19/19 Q1014 TEMPO 2000 DZ BR BKN004',
+  ZGSZ:'METAR ZGSZ 130000Z 29004MPS 5000 -RA BR BKN009 BKN020 20/19 Q1014 BECMG AT0020 BKN013',
+  KLAX:'METAR KLAX 122353Z VRB05KT 10SM SCT043 19/02 A2992 RMK AO2 SLP132 T01940017 10200 20172 53001'
+}, taf:{
+  KLAX:'TAF KLAX 122347Z 1300/1406 29008KT P6SM SKC FM130300 05005KT P6SM SKC FM132000 25008KT P6SM SKC FM140300 VRB03KT P6SM SKC',
+  RJAA:'TAF RJAA 122305Z 1300/1406 04008KT 9999 FEW015 BKN030 TEMPO 1312/1400 3000 RA BR FEW001 BKN003 BECMG 1400/1403 01018KT TEMPO 1400/1403 4000 -RA BR FEW002 BKN005 TEMPO 1403/1406 FEW002 BKN005',
+  RJBB:'TAF RJBB 122305Z 1300/1406 05008KT 9999 FEW030 TEMPO 1312/1315 4000 RA BR TEMPO 1315/1321 3000 RA BR FEW003 SCT005 BKN008',
+  RJCC:'TAF RJCC 122305Z 1300/1406 16004KT 9999 FEW015 BKN030 BECMG 1303/1305 34008KT BECMG 1315/1318 12006KT BECMG 1400/1403 35008KT',
+  RKNY:'TAF RKNY 122300Z 1300/1406 28010KT 6000 SCT015 BKN030 TX08/1305Z TN03/1321Z TX05/1405Z BECMG 1301/1303 34008KT BECMG 1309/1311 34015G25KT 3500 -RA SCT008 BKN020 OVC060 BECMG 1314/1316 03015G25KT 2000 RA BKN006 OVC020 BECMG 1322/1324 3500 -RA SCT008 BKN020 OVC060',
+  RKPC:'TAF RKPC 122300Z 1300/1406 06008KT 9999 FEW030 BKN080 BKN120 TX14/1303Z TN10/1321Z TX13/1405Z BECMG 1302/1304 -RA FEW011 BKN030 OVC070 BECMG 1307/1309 36010KT 4000 BECMG 1401/1403 06015G25KT 7000 NSW',
+  RKSI:'TAF RKSI 122300Z 1300/1406 04006KT 9999 FEW040 BKN070 TX08/1305Z TN04/1321Z TX08/1405Z BECMG 1305/1307 34010KT BECMG 1311/1313 03015G25KT SCT030 BECMG 1403/1405 02010KT BKN025',
+  RKSS:'TAF RKSS 122300Z 1300/1406 34005KT CAVOK TX08/1306Z TN03/1321Z TX09/1406Z BECMG 1318/1320 9999 BKN045 BECMG 1403/1405 06006KT',
+  VVCR:'TAF VVCR 122300Z 1300/1324 33005KT 9999 SCT017 TEMPO 1300/1302 4000 RA BECMG 1302/1303 03010KT',
+  VVDN:'TAF VVDN 122300Z 1300/1324 23006KT 4000 BR FEW015 BECMG 1300/1301 8000 NSW BECMG 1320/1322 2800 BR',
+  VVNB:'TAF VVNB 122300Z 1300/1324 32005KT 3200 -DZ BR BKN005 BKN010 TEMPO 1300/1302 1500 DZ BR BKN003 OVC008 BECMG 1303/1304 6000 NSW SCT015 BKN030 BECMG 1314/1315 4000 BR BECMG 1317/1318 2500 -DZ BR BKN005 OVC015 TEMPO 1320/1324 1100 DZ BR BKN003 OVC008',
+  ZGSZ:'TAF ZGSZ 122105Z 1300/1406 01004MPS 8000 BKN030 TX23/1306Z TX22/1406Z TN15/1322Z TEMPO 1301/1304 SHRA FEW020CB BKN030'
+}};
+
+const WXK = {RA:'비',SN:'눈',DZ:'이슬비',SH:'소나기',TS:'뇌우',BR:'박무',FG:'안개',HZ:'연무',GR:'우박',GS:'싸락눈',PL:'얼음싸라기',FZ:'어는',DU:'먼지',SA:'모래',FU:'연기',SQ:'스콜',VC:'주변'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = s => s[0] === 'M' ? -Number(s.slice(1)) : Number(s);
+
+function wxText(tok){
+  const m = tok.match(/^([-+]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ)?)((?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)+)$/);
+  if(!m) return null;
+  const pre = m[1] === '-' ? '약한 ' : m[1] === '+' ? '강한 ' : m[1] === 'VC' ? '주변 ' : '';
+  const desc = m[2] === 'SH' ? '' : m[2] ? (WXK[m[2]] || m[2]) + ' ' : '';
+  let ph = m[3].match(/../g).map(p => WXK[p] || p).join('·');
+  if(m[2] === 'SH') ph = ph === '눈' ? '소낙눈' : ph === '비' ? '소나기' : '소나기성 ' + ph;
+  return pre + desc + ph;
+}
+
+function parseMetar(raw){
+  const o = {raw, wx:[], clouds:[]};
+  const toks = raw.trim().split(/\s+/);
+  for(let i = 0; i < toks.length; i++){
+    const t = toks[i];
+    if(t === 'RMK' || t === 'TEMPO' || t === 'BECMG' || t === 'NOSIG') break;
+    let m;
+    if(!o.obs && (m = t.match(/^\d{2}(\d{2})(\d{2})Z$/))) o.obs = m[1] + m[2] + 'Z';
+    else if((m = t.match(/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/))){
+      const k = v => m[4] === 'MPS' ? Math.round(v * 1.944) : Number(v);
+      o.wind = Number(m[2]) === 0 ? '무풍' : (m[1] === 'VRB' ? 'VRB' : m[1] + '°') + ' ' + k(m[2]) + (m[3] ? 'G' + k(m[3]) : '') + 'kt';
+    }
+    else if(t === 'CAVOK'){ o.vis = 'CAVOK'; o.sm = 10; }
+    else if(/^\d{4}$/.test(t) && o.vis === undefined){ const v = Number(t); o.vis = v >= 9999 ? '10km+' : v.toLocaleString('ko-KR') + 'm'; o.sm = v / 1609; }
+    else if((m = t.match(/^([PM]?)(?:(\d+)|(\d+)\/(\d+))SM$/))){
+      const whole = m[3] && i > 0 && /^\d+$/.test(toks[i - 1]) ? Number(toks[i - 1]) : 0;
+      o.vis = whole ? whole + ' ' + t : t;
+      o.sm = m[3] ? whole + Number(m[3]) / Number(m[4]) : Number(m[2]);
+      if(m[1] === 'M') o.sm = Math.max(0, o.sm - 0.001);
+      if(m[1] === 'P') o.sm += 0.001;
+    }
+    else if(/^(SKC|CLR|NSC|NCD)$/.test(t)) o.clear = true;
+    else if((m = t.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)(CB|TCU)?$/))){
+      o.clouds.push({c:m[1], h:m[2] === '///' ? null : Number(m[2]) * 100, x:m[3] || ''});
+    }
+    else if((m = t.match(/^(M?\d{2})\/(M?\d{2})$/))){ o.t = num(m[1]); o.d = num(m[2]); }
+    else if((m = t.match(/^Q(\d{4})$/))) o.qnh = m[1];
+    else if((m = t.match(/^A(\d{4})$/))) o.qnh = m[1].slice(0, 2) + '.' + m[1].slice(2) + ' inHg';
+    else { const w = wxText(t); if(w) o.wx.push(w); }
+  }
+  const ceilings = o.clouds.filter(c => ['BKN','OVC','VV'].includes(c.c));
+  const ceil = ceilings.filter(c => c.h !== null).map(c => c.h).sort((a, b) => a - b)[0];
+  const sm = o.sm, ft = ceil ?? 99999;
+  const unknown = sm === undefined || (o.vis !== 'CAVOK' && !o.clear && !o.clouds.length)
+    || ceilings.some(c => c.h === null);
+  o.cat = unknown ? 'N/A' : (ft < 500 || sm < 1) ? 'LIFR' : (ft < 1000 || sm < 3) ? 'IFR' : (ft <= 3000 || sm <= 5) ? 'MVFR' : 'VFR';
+  o.cloud = o.vis === 'CAVOK' ? '—' : o.clouds.length ? o.clouds.slice(0, 2).map(c => c.c + (c.h === null ? '///' : String(c.h / 100).padStart(3, '0')) + c.x).join(' ') : o.clear ? 'NSC' : '–';
+  return o;
+}
+
+function tafTrend(raw, now){
+  if(!raw) return '<b>TAF</b> 예보 자료 없음';
+  const toks = raw.trim().split(/\s+/).filter(t => !/^T[XN]M?\d+\/\d+Z$/.test(t));
+  const at = (dd, hh, mm) => {
+    const d = new Date(now); let x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), Number(dd), Number(hh), Number(mm || 0));
+    if(x - now > 15 * 864e5) x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, Number(dd), Number(hh), Number(mm || 0));
+    if(now - x > 15 * 864e5) x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, Number(dd), Number(hh), Number(mm || 0));
+    return x;
+  };
+  const valid = toks.map(t => t.match(/^(\d{2})(\d{2})\/(\d{2})(\d{2})$/)).find(Boolean);
+  if(!valid || at(valid[3], valid[4]) <= now) return '<b>TAF</b> 유효기간 확인 필요';
+  const groups = []; let cur = null;
+  for(const t of toks){
+    let m;
+    if(t === 'BECMG' || t === 'TEMPO' || /^PROB\d{2}$/.test(t)){ if(cur && cur.k.startsWith('PROB') && t === 'TEMPO'){ cur.k += ' TEMPO'; continue; } cur = {k:t, w:[]}; groups.push(cur); }
+    else if((m = t.match(/^FM(\d{2})(\d{2})(\d{2})$/))){ cur = {k:'FM', s:at(m[1], m[2], m[3]), e:Infinity, w:[], lbl:m[2] + m[3] + 'Z~'}; groups.push(cur); }
+    else if(cur && !cur.s && (m = t.match(/^(\d{2})(\d{2})\/(\d{2})(\d{2})$/))){ cur.s = at(m[1], m[2]); cur.e = at(m[3], m[4]); cur.lbl = m[2] + '–' + m[4] + 'Z'; }
+    else if(cur) cur.w.push(t);
+  }
+  const soon = groups.filter(g => g.s !== undefined && (g.s >= now || (g.e !== Infinity && g.e > now)) && g.s < now + 12 * 36e5).slice(0, 2);
+  if(!soon.length) return '<b>TAF</b> 12시간 내 추가 변화군 없음';
+  return '<b>TAF</b> ' + soon.map(g => '<b>' + esc(g.k) + '</b> ' + esc(g.lbl) + ' ' + esc(g.w.join(' '))).join(' · ');
+}
+
+const localTime = (tz, now) => new Intl.DateTimeFormat('ko-KR', {timeZone:tz, hour:'2-digit', minute:'2-digit', hour12:false}).format(now);
+const CATC = {VFR:'var(--vfr)', MVFR:'var(--mvfr)', IFR:'var(--ifr)', LIFR:'var(--lifr)', 'N/A':'var(--mute)'};
+
+let data = WX_URL ? {at:null, metar:{}, taf:{}} : SNAP, live = false, failed = false, gi = 0;
+const grid = document.getElementById('grid');
+
+function card(id, now){
+  const [name, tz] = AP[id], raw = data.metar[id];
+  if(!raw) return '<div class="c" style="--cat:var(--line)"><div class="a"><span class="id">' + id + '</span><span class="nm">' + name + '</span></div><div class="t"></div><div class="d"><div class="wx">관측 자료 없음</div></div></div>';
+  const o = parseMetar(raw);
+  return '<div class="c" style="--cat:' + CATC[o.cat] + '">' +
+    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + name + '</span><span class="lt">현지 ' + localTime(tz, now) + ' · 관측 ' + esc(o.obs || '') + '</span></div>' +
+    '<div class="t">' + (o.t ?? '–') + '°</div>' +
+    '<div class="d"><dl><dt>바람</dt><dd>' + esc(o.wind || '–') + '</dd><dt>시정</dt><dd>' + esc(o.vis || '–') + '</dd>' +
+    '<dt>구름</dt><dd>' + esc(o.cloud) + '</dd><dt>QNH</dt><dd>' + esc(o.qnh || '–') + '</dd></dl>' +
+    '<div class="wx">' + esc(o.wx.join(', ')) + '</div></div>' +
+    '<div class="taf">' + tafTrend(data.taf[id], WX_URL ? Date.now() : Date.parse(data.at)) + '</div></div>';
+}
+
+function render(){
+  const g = GROUPS[gi], now = WX_URL ? new Date() : new Date(data.at);
+  grid.innerHTML = g.cols.map(col => '<div class="col">' + col.map((k, j) =>
+    '<div class="ctry' + (j ? ' more' : '') + '">' + FLAGS[k] + '<b>' + C[k].name + '</b><span>' + C[k].ids.length + '개 공항</span></div>' +
+    C[k].ids.map(id => card(id, now)).join('')).join('') + '</div>').join('');
+  document.getElementById('group').textContent = g.name;
+  document.getElementById('dots').innerHTML = GROUPS.map((_, i) => '<i class="' + (i === gi ? 'on' : '') + '" data-i="' + i + '"></i>').join('');
+  const note = document.getElementById('note');
+  if (!WX_URL) note.textContent = '시제품 자료 · 12/13 0000Z';
+  else if (!live) note.textContent = failed ? '자료 수신 실패 · 재시도 예정' : '최신 자료 불러오는 중';
+  else {
+    const fetched = new Date(data.at);
+    const age = Date.now() - fetched.getTime();
+    const time = fetched.toISOString().slice(11,16) + 'Z';
+    note.textContent = '수신 ' + time + ' · ' + (failed ? '갱신 실패' : age > 60 * 60 * 1000 ? '갱신 지연' : '30분 주기');
+  }
+}
+
+function tick(){
+  const n = new Date(), p = v => String(v).padStart(2, '0');
+  document.getElementById('kst').textContent = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hour12:false}).format(n);
+  document.getElementById('utc').textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes()) + 'Z';
+}
+
+function next(i){
+  grid.classList.add('fade');
+  setTimeout(() => { gi = i ?? (gi + 1) % GROUPS.length; render(); grid.classList.remove('fade'); }, 500);
+}
+
+async function load(){
+  if(!WX_URL) return;
+  try {
+    const response = await fetch(WX_URL, {cache:'no-store'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const j = await response.json();
+    if (!j || !j.metar || !j.taf || !Number.isFinite(Date.parse(j.fetched))) throw new Error('Invalid weather data');
+    data = {at:j.fetched, metar:j.metar, taf:j.taf};
+    failed = false;
+    live = true;
+  } catch (error) {
+    failed = true;
+  }
+  render();
+}
+
+function fit(){
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080), st = document.getElementById('stage');
+  st.style.transform = 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')';
+}
+
+document.getElementById('dots').addEventListener('click', e => { const i = e.target.dataset.i; if(i !== undefined) next(Number(i)); });
+addEventListener('resize', fit);
+fit(); tick(); render(); load();
+setInterval(tick, 10000); setInterval(() => next(), SLIDE); setInterval(load, REFRESH);
+}
+</script>
+</body>
+</html>

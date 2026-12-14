@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'lounge/**'
+      - 'weather/**'
       - 'music/**'
       - 'christmas-theme.js'
       - 'music-selector.js'
@@ -63,6 +64,9 @@ jobs:
           lounge = Path('lounge')
           if lounge.is_dir():
               shutil.copytree(lounge, target / 'lounge', dirs_exist_ok=True)
+          weather = Path('weather')
+          if weather.is_dir():
+              shutil.copytree(weather, target / 'weather', dirs_exist_ok=True)
           import re
           page = target / 'index.html'
           markup = page.read_text(encoding='utf-8')

@@ -1,0 +1,43 @@
+name: Refresh lounge airport weather
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'weather-server/**'
+      - '.github/workflows/refresh-lounge-weather.yml'
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lounge-weather-refresh
+  cancel-in-progress: false
+
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Retrieve live METAR and TAF
+        run: node weather-server/update.mjs "$RUNNER_TEMP/latest.json"
+      - name: Publish only the weather JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin refs/heads/weather-data >/dev/null; then
+            git fetch origin weather-data
+            git switch --create weather-data --track origin/weather-data
+          else
+            git switch --orphan weather-data
+          fi
+          cp "$RUNNER_TEMP/latest.json" latest.json
+          git add latest.json
+          git commit -m "Refresh airport weather"
+          git push origin HEAD:weather-data

@@ -1,0 +1,18 @@
+[
+  "https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4",
+  "https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4",
+  "https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4",
+  {
+    "type": "slide",
+    "src": "../weather/?design=1",
+    "duration": 36000
+  },
+  "https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4",
+  "https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4",
+  "https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4",
+  {
+    "type": "slide",
+    "src": "schedule.html",
+    "duration": 24000
+  }
+]

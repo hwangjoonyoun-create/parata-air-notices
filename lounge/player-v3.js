@@ -201,7 +201,7 @@
     }
     if (elapsed >= 20000 && !slideFallbackUsed && ahead < 3) {
       slideFallbackUsed = true;
-      var weights = {'01':152,'02':87,'03':375,'04':377,'05':66,'06':65};
+      var weights = {'01':11,'02':35,'03':37,'04':36,'05':9.5,'06':11};
       function size(url) { var m = typeof url === 'string' && url.match(/\/(\d\d)-tv-v2\.mp4$/); return m ? weights[m[1]] : Infinity; }
       var best = index;
       for (var n = 1; n < 3; n++) {

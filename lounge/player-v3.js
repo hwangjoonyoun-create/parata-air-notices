@@ -5,7 +5,7 @@
   var second = document.getElementById('standby');
   var status = document.getElementById('status');
   var playlist = [];
-  var fallbackPlaylist = ["https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4",{"type":"slide","src":"../weather/?design=1","duration":36000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4",{"type":"slide","src":"schedule.html","duration":24000}];
+  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4",{"type":"slide","src":"schedule.html","duration":24000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4"];
   var active = first;
   var visible = first;
   var index = 0;
@@ -50,6 +50,7 @@
     var run = ++slideRun;
     first.pause();
     second.pause();
+    if (active === visible) active = other(active);
     status.hidden = true;
     slideFrame.onload = function () {
       if (run !== slideRun || !isSlide()) return;
@@ -221,7 +222,7 @@
 
   function loadPlaylist() {
     var request = new XMLHttpRequest();
-    request.open('GET', 'playlist-v3.json', true);
+    request.open('GET', 'playlist-v3.json?v=weather-first', true);
     request.timeout = 10000;
     request.onerror = request.ontimeout = retryPlaylist;
     request.onload = function () {

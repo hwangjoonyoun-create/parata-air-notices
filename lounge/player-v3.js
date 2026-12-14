@@ -304,7 +304,7 @@
 
   function loadPlaylist() {
     var request = new XMLHttpRequest();
-    request.open('GET', 'playlist-v3.json?v=weather-first', true);
+    request.open('GET', 'playlist-v3.json?v=weather-buffer-v2', true);
     request.timeout = 10000;
     request.onerror = request.ontimeout = retryPlaylist;
     request.onload = function () {
@@ -320,7 +320,9 @@
         retryPlaylist();
         return;
       }
-      playlist = urls;
+      playlist = urls.map(function (url) {
+        return url === 'https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4' ? 'https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v1.mp4' : url;
+      });
       playCurrent();
     };
     request.send();

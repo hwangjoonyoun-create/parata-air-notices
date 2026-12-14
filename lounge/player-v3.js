@@ -5,7 +5,7 @@
   var second = document.getElementById('standby');
   var status = document.getElementById('status');
   var playlist = [];
-  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v1.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4",{"type":"slide","src":"schedule.html","duration":24000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4"];
+  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/03-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/06-tv-v2.mp4",{"type":"slide","src":"schedule.html","duration":24000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/01-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/04-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/02-tv-v2.mp4"];
   var active = first;
   var visible = first;
   var index = 0;
@@ -25,7 +25,10 @@
   var resumeAt = 0;
   var pendingSeek = 0;
   var frameStart = 0;
-  var WAIT_MS = 4000;
+  var WAIT_MS = 10000;
+  var slideFallbackUsed = false;
+  var infoReadyHandler = null;
+  var infoReadyTimer = null;
   var startGate = null;
   var startGateSince = 0;
   var starting = false;
@@ -58,6 +61,9 @@
   function clearSlideTimers() {
     clearTimeout(slideTimer);
     clearTimeout(slideLoadTimer);
+    clearTimeout(infoReadyTimer);
+    if (infoReadyHandler) window.removeEventListener('message', infoReadyHandler);
+    infoReadyHandler = null;
     slideTimer = null;
     slideLoadTimer = null;
   }
@@ -75,6 +81,18 @@
   function startSlide(item) {
     clearSlideTimers();
     var run = ++slideRun;
+    slideFallbackUsed = false;
+    var loaded = false, ready = false;
+    function startTimer() {
+      if (!loaded || !ready || run !== slideRun || !isSlide() || slideTimer !== null) return;
+      clearTimeout(infoReadyTimer);
+      slideTimer = setTimeout(function () { if (run === slideRun && isSlide()) advance(); }, item.duration);
+    }
+    infoReadyHandler = function (event) {
+      if (event.origin !== location.origin || event.source !== slideFrame.contentWindow || !event.data || event.data.type !== 'lounge-info-ready') return;
+      ready = true; startTimer();
+    };
+    window.addEventListener('message', infoReadyHandler);
     first.pause();
     second.pause();
     if (active === visible) active = other(active);
@@ -86,9 +104,9 @@
       dismissWaiting();
       slideFrame.classList.add('is-visible');
       slideFrame.removeAttribute('aria-hidden');
-      slideTimer = setTimeout(function () {
-        if (run === slideRun && isSlide()) advance();
-      }, item.duration);
+      loaded = true;
+      infoReadyTimer = setTimeout(function () { ready = true; startTimer(); }, 20000);
+      startTimer();
     };
     slideFrame.onerror = function () {
       if (run === slideRun && isSlide()) {
@@ -99,7 +117,7 @@
     slideLoadTimer = setTimeout(function () {
       if (run === slideRun && isSlide()) advance();
     }, 15000);
-    slideFrame.src = item.src + (item.src.indexOf('?') >= 0 ? '&' : '?') + (item.src === 'schedule.html' ? 'v=auto-schedule' : 'v=worker-weather');
+    slideFrame.src = item.src + (item.src.indexOf('?') >= 0 ? '&' : '?') + (item.src === 'schedule.html' ? 'v=lounge-opt-v2' : 'v=lounge-opt-v2');
   }
 
   function keepAwake() {
@@ -171,14 +189,30 @@
     if (!starting || player !== active || isSlide() || recovering) return;
     var elapsed = Date.now() - startGateSince;
     var remaining = isFinite(player.duration) ? player.duration - player.currentTime : 10;
-    var goal = Math.min(8, Math.max(0, remaining - 0.25));
+    var goal = Math.min(12, Math.max(0, remaining - 0.25));
     var ahead = bufferAhead(player);
-    if ((player.readyState >= 3 && (ahead >= goal || elapsed >= 12000)) ||
-        (player.readyState >= 2 && elapsed >= 18000)) {
+    if ((player.readyState >= 3 && ahead >= Math.min(goal,10)) ||
+        (player.readyState >= 4 && ahead >= Math.min(goal,8)) ||
+        (elapsed >= 25000 && player.readyState >= 3 && ahead >= 3)) {
       clearStartGate();
       lastProgress = Date.now();
       play(player);
       return;
+    }
+    if (elapsed >= 20000 && !slideFallbackUsed && ahead < 3) {
+      slideFallbackUsed = true;
+      var weights = {'01':152,'02':87,'03':375,'04':377,'05':66,'06':65};
+      function size(url) { var m = typeof url === 'string' && url.match(/\/(\d\d)-tv-v2\.mp4$/); return m ? weights[m[1]] : Infinity; }
+      var best = index;
+      for (var n = 1; n < 3; n++) {
+        var candidate = (index + n) % playlist.length;
+        if (isSlide(playlist[candidate])) break;
+        if (size(playlist[candidate]) < size(playlist[best])) best = candidate;
+      }
+      if (best !== index) {
+        var old = playlist[index]; playlist[index] = playlist[best]; playlist[best] = old;
+        playCurrent(); return;
+      }
     }
     clearTimeout(startGate);
     startGate = setTimeout(function () { waitForSlideVideo(player); }, 250);
@@ -304,7 +338,7 @@
 
   function loadPlaylist() {
     var request = new XMLHttpRequest();
-    request.open('GET', 'playlist-v3.json?v=weather-buffer-v2', true);
+    request.open('GET', 'playlist-v3.json?v=tv-optimized-v2', true);
     request.timeout = 10000;
     request.onerror = request.ontimeout = retryPlaylist;
     request.onload = function () {
@@ -321,7 +355,8 @@
         return;
       }
       playlist = urls.map(function (url) {
-        return url === 'https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4' ? 'https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v1.mp4' : url;
+        var id = typeof url === 'string' && url.match(/\/(\d\d)(?:-tv-v1)?\.mp4$/);
+        return id ? 'https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/' + id[1] + '-tv-v2.mp4' : url;
       });
       playCurrent();
     };
@@ -382,8 +417,8 @@
     if (document.hidden) return;
     if (!playlist.length || isSlide() || recovering || blocked) return;
     var quiet = Date.now() - lastProgress;
-    if (quiet > 30000) handleError(active);
-    else if (starting) return;
+    if (starting && quiet <= 60000) return;
+    if (quiet > (starting ? 60000 : 30000)) handleError(active);
     else if (quiet > 12000 && !pendingSeek && active.paused && !active.ended && !active.error) play(active);
   }, 2000);
   setInterval(keepAwake, 30000);

@@ -46,7 +46,7 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 #note{color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){main{transition:opacity .6s}main.fade{opacity:0}}
 </style>
-<link rel="stylesheet" href="design-samples.css?v=4">
+<link rel="stylesheet" href="design-samples.css?v=5">
 </head>
 <body>
 <div id="stage">
@@ -74,9 +74,9 @@ if (design) document.body.dataset.design = design;
 
 const AP = {
   RKSI:['인천','Asia/Seoul'], RKSS:['김포','Asia/Seoul'], RKPC:['제주','Asia/Seoul'], RKNY:['양양','Asia/Seoul'],
-  RJAA:['나리타','Asia/Tokyo'], RJBB:['간사이','Asia/Tokyo'], RJCC:['삿포로 신치토세','Asia/Tokyo'],
+  RJAA:['나리타','Asia/Tokyo'], RJBB:['간사이','Asia/Tokyo'], RJCC:['삿포로 신치토세','Asia/Tokyo'], RJGG:['나고야','Asia/Tokyo'],
   VVDN:['다낭','Asia/Ho_Chi_Minh'], VVCR:['나트랑 깜라인','Asia/Ho_Chi_Minh'], VVNB:['하노이','Asia/Ho_Chi_Minh'],
-  ZGSZ:['선전','Asia/Shanghai'], ZSHC:['항저우','Asia/Shanghai'], ZSPD:['상하이 푸동','Asia/Shanghai'], KLAX:['로스앤젤레스','America/Los_Angeles'], KLAS:['라스베이거스','America/Los_Angeles'], KSFO:['샌프란시스코','America/Los_Angeles']
+  ZGSZ:['선전','Asia/Shanghai'], ZSHC:['항저우','Asia/Shanghai'], ZSPD:['상하이 푸동','Asia/Shanghai'], VHHH:['홍콩','Asia/Hong_Kong'], KLAX:['로스앤젤레스','America/Los_Angeles'], KLAS:['라스베이거스','America/Los_Angeles'], KSFO:['샌프란시스코','America/Los_Angeles']
 };
 const KR_FLAG = (() => {
   const bar = (y, solid) => solid ? '<rect x="-3" y="' + (y - .5) + '" width="6" height="1"/>' : '<rect x="-3" y="' + (y - .5) + '" width="2.65" height="1"/><rect x=".35" y="' + (y - .5) + '" width="2.65" height="1"/>';
@@ -94,9 +94,9 @@ const FLAGS = {
 };
 const C = {
   KR:{name:'대한민국', ids:['RKSI','RKSS','RKPC','RKNY']},
-  JP:{name:'일본', ids:['RJAA','RJBB','RJCC']},
+  JP:{name:'일본', ids:['RJAA','RJBB','RJCC','RJGG']},
   VN:{name:'베트남', ids:['VVDN','VVCR','VVNB']},
-  CN:{name:'중국', ids:['ZGSZ','ZSHC','ZSPD']},
+  CN:{name:'중국', ids:['ZGSZ','ZSHC','ZSPD','VHHH']},
   US:{name:'미국', ids:['KLAX','KLAS','KSFO']}
 };
 // 한 화면 = 두 칸, 칸마다 나라(국기) 아래 도시를 세로로
@@ -222,7 +222,7 @@ const grid = document.getElementById('grid');
 function card(id, now){
   const [name, tz] = AP[id], raw = data.metar[id];
   const country = Object.keys(C).find(k => C[k].ids.includes(id));
-  const flag = design === '2' || design === '3' ? '<span class="airport-flag">' + FLAGS[country] + '</span>' : '';
+  const flag = id !== 'VHHH' && (design === '2' || design === '3') ? '<span class="airport-flag">' + FLAGS[country] + '</span>' : '';
   if(!raw) return '<div class="c" style="--cat:var(--line)"><div class="a"><span class="id">' + id + '</span><span class="nm">' + flag + name + '</span></div><div class="t"></div><div class="d"><div class="wx">관측 자료 없음</div></div></div>';
   const o = parseMetar(raw);
   return '<div class="c" style="--cat:' + CATC[o.cat] + '">' +
@@ -237,6 +237,7 @@ function card(id, now){
 function render(){
   const g = GROUPS[gi], now = WX_URL ? new Date() : new Date(data.at);
   grid.classList.toggle('single-country', g.cols.length === 1);
+  grid.dataset.count = [].concat(...g.cols).reduce((n,k)=>n+C[k].ids.length,0);
   if(design === '2' || design === '3') {
     grid.innerHTML = [].concat(...g.cols).map(k => C[k].ids.map(id => card(id, now)).join('')).join('');
   } else grid.innerHTML = g.cols.map(col => '<div class="col' + (col.length > 1 ? ' multi' : '') + '">' + col.map((k, j) =>
@@ -285,7 +286,10 @@ const WX_WORKER_URL = 'https://parata-lounge-weather.jyhwang-a4d.workers.dev/wea
 const WX_API_URL = 'https://api.github.com/repos/hwangjoonyoun-create/parata-air-notices/contents/latest.json?ref=weather-data';
 function validWX(j){ return !!j && j.metar && j.taf && Number.isFinite(Date.parse(j.fetched)); }
 async function readWX(url, githubApi) {
-  const response = await fetch(url, {cache:'no-store'});
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(()=>controller.abort(),8000) : null;
+  let response;
+  try { response = await fetch(url, {cache:'no-store', ...(controller ? {signal:controller.signal} : {})}); } finally { clearTimeout(timer); }
   if (!response.ok) throw new Error('HTTP ' + response.status);
   let j = await response.json();
   if (githubApi) {
@@ -298,19 +302,21 @@ async function readWX(url, githubApi) {
 async function load(){
   if(!WX_URL) return;
   let fresh = null;
+  function incomplete(x){return !x || !x.metar.RJGG || !x.metar.VHHH;}
+  function combine(a,b){if(!a)return b;if(!b)return a;const newer=Date.parse(a.fetched)>=Date.parse(b.fetched)?a:b,older=newer===a?b:a;if(Date.now()-Date.parse(older.fetched)>45*60*1000)return newer;return {fetched:newer.fetched,metar:{...older.metar,...newer.metar},taf:{...older.taf,...newer.taf}};}
   // Fetch directly from the independent weather server, even when the
   // GitHub scheduled refresh is late. Its response is cached for 15 minutes.
   try { fresh = await readWX(WX_WORKER_URL, false); } catch (error) {}
-  if (!fresh || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
+  if (incomplete(fresh) || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
     try {
       const api = await readWX(WX_API_URL, true);
-      if (!fresh || Date.parse(api.fetched) > Date.parse(fresh.fetched)) fresh = api;
+      fresh = combine(fresh,api);
     } catch (error) {}
   }
-  if (!fresh || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
+  if (incomplete(fresh) || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
     try {
       const backup = await readWX(WX_URL + '?v=' + Math.floor(Date.now() / 60000), false);
-      if (!fresh || Date.parse(backup.fetched) > Date.parse(fresh.fetched)) fresh = backup;
+      fresh = combine(fresh,backup);
     } catch (error) {}
   }
   if (fresh && (!live || Date.parse(fresh.fetched) >= Date.parse(data.at))) {
@@ -321,6 +327,7 @@ async function load(){
     failed = true;
   }
   render();
+  if (parent !== window) parent.postMessage({type:'lounge-info-ready'},location.origin);
 }
 
 function fit(){

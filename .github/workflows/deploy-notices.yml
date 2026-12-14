@@ -47,27 +47,33 @@ jobs:
             music-normalized-v1-${{ runner.os }}-
       - name: Verify loudness normalization
         run: python normalize_music.py --self-test
-      - name: Cache TV-optimized first lounge clip
+      - name: Cache optimized lounge videos
         id: lounge_tv_cache
         uses: actions/cache@v5
         with:
-          path: lounge/media/05-tv-v1.mp4
-          key: lounge-tv05-playback-v2-1080p-6mbps-v1
-      - name: Prepare smaller first lounge clip
-        if: steps.lounge_tv_cache.outputs.cache-hit != 'true'
+          path: lounge/media
+          key: lounge-playback-v2-tv-v2-1080p-h264-6mbps-loudness
+      - name: Prepare TV-optimized videos
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p lounge/media
-          curl --fail --silent --show-error --location --retry 3 \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/download/lounge-playback-v2/05.mp4" \
-            --output "${RUNNER_TEMP}/lounge-05.mp4"
-          ffmpeg -hide_banner -loglevel error -nostdin -y \
-            -i "${RUNNER_TEMP}/lounge-05.mp4" -map 0:v:0 -map '0:a:0?' \
-            -vf "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
-            -c:v libx264 -preset fast -crf 21 -maxrate 6M -bufsize 12M -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -movflags +faststart lounge/media/05-tv-v1.mp4
-          ls -lh lounge/media/05-tv-v1.mp4
+          for clip in 01 02 03 04 05 06; do
+            out="lounge/media/${clip}-tv-v2.mp4"
+            if [ -s "$out" ]; then continue; fi
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/lounge-playback-v2/${clip}.mp4" \
+              --output "${RUNNER_TEMP}/lounge-${clip}.mp4"
+            ffmpeg -hide_banner -loglevel error -nostdin -y \
+              -i "${RUNNER_TEMP}/lounge-${clip}.mp4" -map 0:v:0 -map '0:a:0?' \
+              -vf "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+              -c:v libx264 -preset fast -crf 21 -maxrate 6M -bufsize 12M -pix_fmt yuv420p \
+              -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -ar 48000 -b:a 160k \
+              -movflags +faststart "$out"
+            rm -f "${RUNNER_TEMP}/lounge-${clip}.mp4"
+          done
+          ls -lh lounge/media/*-tv-v2.mp4
+          du -sh lounge/media
       - name: Build site and music list
         shell: python
         run: |

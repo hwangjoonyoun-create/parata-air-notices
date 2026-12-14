@@ -281,6 +281,7 @@ function next(i){
   setTimeout(() => { gi = i ?? (gi + 1) % GROUPS.length; render(); grid.classList.remove('fade'); }, 500);
 }
 
+const WX_WORKER_URL = 'https://parata-lounge-weather.jyhwang-a4d.workers.dev/weather';
 const WX_API_URL = 'https://api.github.com/repos/hwangjoonyoun-create/parata-air-notices/contents/latest.json?ref=weather-data';
 function validWX(j){ return !!j && j.metar && j.taf && Number.isFinite(Date.parse(j.fetched)); }
 async function readWX(url, githubApi) {
@@ -297,8 +298,15 @@ async function readWX(url, githubApi) {
 async function load(){
   if(!WX_URL) return;
   let fresh = null;
-  // The Contents API bypasses raw.githubusercontent.com's longer CDN cache.
-  try { fresh = await readWX(WX_API_URL, true); } catch (error) {}
+  // Fetch directly from the independent weather server, even when the
+  // GitHub scheduled refresh is late. Its response is cached for 15 minutes.
+  try { fresh = await readWX(WX_WORKER_URL, false); } catch (error) {}
+  if (!fresh || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
+    try {
+      const api = await readWX(WX_API_URL, true);
+      if (!fresh || Date.parse(api.fetched) > Date.parse(fresh.fetched)) fresh = api;
+    } catch (error) {}
+  }
   if (!fresh || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
     try {
       const backup = await readWX(WX_URL + '?v=' + Math.floor(Date.now() / 60000), false);

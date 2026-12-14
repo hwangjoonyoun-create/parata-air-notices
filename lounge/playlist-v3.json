@@ -4,9 +4,9 @@
     "src": "../weather/?design=1",
     "duration": 36000
   },
-  "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v2.mp4",
   "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/03-tv-v2.mp4",
-  "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/06-tv-v2.mp4",
+  "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-trim3-tv-v2.mp4",
+  "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/02-tv-v2.mp4",
   {
     "type": "slide",
     "src": "schedule.html",
@@ -14,5 +14,5 @@
   },
   "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/01-tv-v2.mp4",
   "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/04-tv-v2.mp4",
-  "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/02-tv-v2.mp4"
+  "https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/06-trim3-tv-v2.mp4"
 ]

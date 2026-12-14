@@ -74,6 +74,30 @@ jobs:
           done
           ls -lh lounge/media/*-tv-v2.mp4
           du -sh lounge/media
+      - name: Cache trimmed Captain and Mechanic videos
+        uses: actions/cache@v5
+        with:
+          path: |
+            lounge/media/05-trim3-tv-v2.mp4
+            lounge/media/06-trim3-tv-v2.mp4
+          key: lounge-trim3-05-06-tv-v2-v1
+      - name: Trim only Captain and Mechanic
+        shell: bash
+        run: |
+          set -euo pipefail
+          for clip in 05 06; do
+            src="lounge/media/${clip}-tv-v2.mp4"
+            out="lounge/media/${clip}-trim3-tv-v2.mp4"
+            if [ ! -s "$out" ]; then
+              ffmpeg -hide_banner -loglevel error -nostdin -y -ss 3 -i "$src" \
+                -map 0:v:0 -map '0:a:0?' -c:v libx264 -preset fast -crf 21 -maxrate 6M -bufsize 12M -pix_fmt yuv420p \
+                -c:a aac -ar 48000 -b:a 160k -movflags +faststart "$out"
+            fi
+            before=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$src")
+            after=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$out")
+            echo "$clip: $before -> $after seconds"
+            awk -v a="$before" -v b="$after" 'BEGIN{d=a-b; if(d<2.85 || d>3.15) exit 1}'
+          done
       - name: Build site and music list
         shell: python
         run: |

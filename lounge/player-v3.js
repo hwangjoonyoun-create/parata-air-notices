@@ -5,7 +5,7 @@
   var second = document.getElementById('standby');
   var status = document.getElementById('status');
   var playlist = [];
-  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/03-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/06-tv-v2.mp4",{"type":"slide","src":"schedule.html","duration":34000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/01-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/04-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/02-tv-v2.mp4"];
+  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/03-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-trim3-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/02-tv-v2.mp4",{"type":"slide","src":"schedule.html","duration":34000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/01-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/04-tv-v2.mp4","https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/06-trim3-tv-v2.mp4"];
   var active = first;
   var visible = first;
   var index = 0;
@@ -201,8 +201,8 @@
     }
     if (elapsed >= 20000 && !slideFallbackUsed && ahead < 3) {
       slideFallbackUsed = true;
-      var weights = {'01':11,'02':35,'03':37,'04':36,'05':9.5,'06':11};
-      function size(url) { var m = typeof url === 'string' && url.match(/\/(\d\d)-tv-v2\.mp4$/); return m ? weights[m[1]] : Infinity; }
+      var weights = {'01':11,'02':35,'03':37,'04':36,'05':8,'06':9};
+      function size(url) { var m = typeof url === 'string' && url.match(/\/(\d\d)(?:-trim3)?-tv-v2\.mp4$/); return m ? weights[m[1]] : Infinity; }
       var best = index;
       for (var n = 1; n < 3; n++) {
         var candidate = (index + n) % playlist.length;
@@ -338,7 +338,7 @@
 
   function loadPlaylist() {
     var request = new XMLHttpRequest();
-    request.open('GET', 'playlist-v3.json?v=lounge-schedule-v4', true);
+    request.open('GET', 'playlist-v3.json?v=lounge-trim3-v1', true);
     request.timeout = 10000;
     request.onerror = request.ontimeout = retryPlaylist;
     request.onload = function () {
@@ -356,7 +356,8 @@
       }
       playlist = urls.map(function (url) {
         if (isSlide(url) && url.src === 'schedule.html') return {type:'slide',src:url.src,duration:34000};
-        var id = typeof url === 'string' && url.match(/\/(\d\d)(?:-tv-v1)?\.mp4$/);
+        var id = typeof url === 'string' && url.match(/\/(\d\d)(?:-tv-v1|-tv-v2)?\.mp4$/);
+        if (id && (id[1] === '05' || id[1] === '06')) return 'https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/' + id[1] + '-trim3-tv-v2.mp4';
         return id ? 'https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/' + id[1] + '-tv-v2.mp4' : url;
       });
       playCurrent();

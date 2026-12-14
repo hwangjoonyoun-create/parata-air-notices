@@ -22,6 +22,10 @@
   var loading = document.getElementById('loading');
   var slideFrame = document.getElementById('information');
   var waitingTimer = null;
+  var resumeAt = 0;
+  var pendingSeek = 0;
+  var frameStart = 0;
+  var WAIT_MS = 4000;
   function clearWaiting() {
     clearTimeout(waitingTimer);
     waitingTimer = null;
@@ -69,20 +73,13 @@
     second.pause();
     if (active === visible) active = other(active);
     status.hidden = true;
+    preloadUpcoming(active);
     slideFrame.onload = function () {
       if (run !== slideRun || !isSlide()) return;
       clearTimeout(slideLoadTimer);
       dismissWaiting();
       slideFrame.classList.add('is-visible');
       slideFrame.removeAttribute('aria-hidden');
-      var nextUrl = playlist[(index + 1) % playlist.length];
-      if (typeof nextUrl === 'string') {
-        active.preload = 'auto';
-        if (active.getAttribute('src') !== nextUrl || active.error) {
-          active.src = nextUrl;
-          active.load();
-        }
-      }
       slideTimer = setTimeout(function () {
         if (run === slideRun && isSlide()) advance();
       }, item.duration);
@@ -137,7 +134,7 @@
   function playCurrent(force) {
     clearTimeout(retry);
     clearWaiting();
-    showWaiting(700);
+    showWaiting(WAIT_MS);
     recovering = false;
     blocked = false;
     lastProgress = Date.now();
@@ -146,12 +143,14 @@
     if (isSlide(url)) { startSlide(url); return; }
     clearSlideTimers();
     active.muted = !soundEnabled;
+    pendingSeek = force ? resumeAt : 0;
+    frameStart = pendingSeek;
     if (force || active.getAttribute('src') !== url || active.error) {
       active.preload = 'auto';
       active.src = url;
       active.load();
     }
-    play(active);
+    if (!pendingSeek) play(active);
   }
 
   function advance() {
@@ -162,25 +161,27 @@
     if (visible === active) active = other(active);
     index = (index + 1) % playlist.length;
     attempted = 0;
+    resumeAt = pendingSeek = frameStart = 0;
     playCurrent();
   }
 
   function showVideo(player) {
     if (player !== active || isSlide()) return;
     if (recovering) return;
-    // Keep the information frame above the incoming video until a frame
-    // has actually advanced. The 'playing' event alone can precede paint.
+    // Keep the old frame visible until the incoming video actually advances.
+    if (player !== visible) player.classList.add('is-priming');
+    if (pendingSeek || player.readyState < 2 ||
+        ((player !== visible || slideFrame.classList.contains('is-visible') ||
+          !loading.hidden) && player.currentTime < frameStart + 0.08)) return;
     player.classList.add('is-visible');
-    if (slideFrame.classList.contains('is-visible') &&
-        (player.readyState < 2 || player.currentTime < 0.08)) {
-      return;
-    }
+    player.classList.remove('is-priming');
     var previous = visible;
     player.removeAttribute('aria-hidden');
     player.setAttribute('aria-label', '파라타항공 라운지 영상');
     visible = player;
     if (previous !== player) {
       previous.classList.remove('is-visible');
+      previous.classList.remove('is-priming');
       previous.setAttribute('aria-hidden', 'true');
       previous.pause();
       previous.removeAttribute('src');
@@ -194,22 +195,44 @@
     else status.hidden = true;
   }
 
+  function preloadUpcoming(standby) {
+    for (var offset = 1; offset < playlist.length; offset++) {
+      var url = playlist[(index + offset) % playlist.length];
+      if (typeof url !== 'string') continue;
+      if (standby.getAttribute('src') === url) return;
+      standby.classList.remove('is-priming');
+      standby.preload = 'auto';
+      standby.src = url;
+      standby.load();
+      return;
+    }
+  }
+
+  function bufferAhead(player) {
+    var ranges = player.buffered;
+    if (!ranges) return 0;
+    for (var i = 0; i < ranges.length; i++) {
+      if (ranges.start(i) <= player.currentTime + 0.1 &&
+          ranges.end(i) >= player.currentTime) return ranges.end(i) - player.currentTime;
+    }
+    return 0;
+  }
+
   function preloadNext(player) {
     if (isSlide() || player !== active || player !== visible || playlist.length < 2 ||
-        !isFinite(player.duration) || player.duration - player.currentTime > 12) return;
-    var standby = other(player);
-    var url = playlist[(index + 1) % playlist.length];
-    if (typeof url !== 'string') return;
-    if (standby.getAttribute('src') === url) return;
-    standby.preload = 'auto';
-    standby.src = url;
-    standby.load();
+        !isFinite(player.duration) || player.paused || player.readyState < 3) return;
+    var remaining = player.duration - player.currentTime;
+    var ahead = bufferAhead(player);
+    // Give the playing clip priority on weak connections; otherwise load early.
+    if (ahead >= Math.min(12, remaining - 0.25) ||
+        (remaining <= 15 && player.readyState >= 3)) preloadUpcoming(other(player));
   }
 
   function handleError(player) {
     if (isSlide() || player !== active || recovering || !playlist.length) return;
     clearTimeout(retry);
     recovering = true;
+    if (isFinite(player.currentTime) && player.currentTime > 0.1) resumeAt = player.currentTime;
     showWaiting(0);
     showStatus('영상을 다시 연결하는 중입니다.');
     if (attempted < 1) {
@@ -276,12 +299,22 @@
   }
 
   [first, second].forEach(function (player) {
+    player.addEventListener('loadedmetadata', function () {
+      if (player !== active || isSlide() || !pendingSeek) return;
+      var seek = pendingSeek;
+      pendingSeek = 0;
+      try {
+        player.currentTime = Math.min(seek, Math.max(0, player.duration - 0.5));
+        frameStart = player.currentTime;
+      } catch (error) { frameStart = 0; }
+      play(player);
+    });
     player.addEventListener('playing', function () { showVideo(player); });
     player.addEventListener('timeupdate', function () {
       if (!isSlide() && player === active && player.currentTime > lastTime + 0.05) {
         lastTime = player.currentTime;
         lastProgress = Date.now();
-        if (slideFrame.classList.contains('is-visible') || !loading.hidden) showVideo(player);
+        if (player !== visible || slideFrame.classList.contains('is-visible') || !loading.hidden) showVideo(player);
         else clearWaiting();
         if (player.currentTime > 1) {
           failures = 0;
@@ -290,10 +323,10 @@
       preloadNext(player);
     });
     player.addEventListener('waiting', function () {
-      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended) showWaiting(700);
+      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended) showWaiting(WAIT_MS);
     });
     player.addEventListener('stalled', function () {
-      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended && player.readyState < 3) showWaiting(700);
+      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended && player.readyState < 3) showWaiting(WAIT_MS);
     });
     player.addEventListener('error', function () { handleError(player); });
     player.addEventListener('ended', function () { if (player === active && !recovering && !isSlide()) advance(); });
@@ -313,7 +346,9 @@
   setInterval(function () {
     if (document.hidden) return;
     if (!playlist.length || isSlide() || recovering || blocked) return;
-    if (Date.now() - lastProgress > 12000) handleError(active);
+    var quiet = Date.now() - lastProgress;
+    if (quiet > 30000) handleError(active);
+    else if (quiet > 12000 && !pendingSeek && active.paused && !active.ended && !active.error) play(active);
   }, 2000);
   setInterval(keepAwake, 30000);
   keepAwake();

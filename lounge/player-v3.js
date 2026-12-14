@@ -5,7 +5,7 @@
   var second = document.getElementById('standby');
   var status = document.getElementById('status');
   var playlist = [];
-  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4",{"type":"slide","src":"schedule.html","duration":24000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4"];
+  var fallbackPlaylist = [{"type":"slide","src":"../weather/?design=1","duration":36000},"https://hwangjoonyoun-create.github.io/parata-air-notices/lounge/media/05-tv-v1.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4",{"type":"slide","src":"schedule.html","duration":24000},"https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4"];
   var active = first;
   var visible = first;
   var index = 0;
@@ -26,16 +26,22 @@
   var pendingSeek = 0;
   var frameStart = 0;
   var WAIT_MS = 4000;
+  var startGate = null;
+  var startGateSince = 0;
+  var starting = false;
+  function clearStartGate() { clearTimeout(startGate); startGate = null; starting = false; }
+  function slideVisible() { return slideFrame.classList.contains('is-visible'); }
   function clearWaiting() {
     clearTimeout(waitingTimer);
     waitingTimer = null;
   }
   function showWaiting(delay) {
+    if (slideVisible()) { dismissWaiting(); return; }
     if (delay <= 0) { clearWaiting(); loading.hidden = false; return; }
     if (waitingTimer !== null || !loading.hidden) return;
     waitingTimer = setTimeout(function () {
       waitingTimer = null;
-      loading.hidden = false;
+      if (!slideVisible()) loading.hidden = false;
     }, delay);
   }
   function dismissWaiting() {
@@ -133,6 +139,7 @@
 
   function playCurrent(force) {
     clearTimeout(retry);
+    clearStartGate();
     clearWaiting();
     showWaiting(WAIT_MS);
     recovering = false;
@@ -150,10 +157,35 @@
       active.src = url;
       active.load();
     }
-    if (!pendingSeek) play(active);
+    if (!pendingSeek) {
+      if (slideVisible()) {
+        starting = true;
+        startGateSince = Date.now();
+        active.classList.add('is-priming');
+        waitForSlideVideo(active);
+      } else play(active);
+    }
+  }
+
+  function waitForSlideVideo(player) {
+    if (!starting || player !== active || isSlide() || recovering) return;
+    var elapsed = Date.now() - startGateSince;
+    var remaining = isFinite(player.duration) ? player.duration - player.currentTime : 10;
+    var goal = Math.min(8, Math.max(0, remaining - 0.25));
+    var ahead = bufferAhead(player);
+    if ((player.readyState >= 3 && (ahead >= goal || elapsed >= 12000)) ||
+        (player.readyState >= 2 && elapsed >= 18000)) {
+      clearStartGate();
+      lastProgress = Date.now();
+      play(player);
+      return;
+    }
+    clearTimeout(startGate);
+    startGate = setTimeout(function () { waitForSlideVideo(player); }, 250);
   }
 
   function advance() {
+    clearStartGate();
     clearSlideTimers();
     slideRun++;
     slideFrame.onload = null;
@@ -170,9 +202,9 @@
     if (recovering) return;
     // Keep the old frame visible until the incoming video actually advances.
     if (player !== visible) player.classList.add('is-priming');
-    if (pendingSeek || player.readyState < 2 ||
+    if (pendingSeek || player.readyState < (slideVisible() ? 3 : 2) ||
         ((player !== visible || slideFrame.classList.contains('is-visible') ||
-          !loading.hidden) && player.currentTime < frameStart + 0.08)) return;
+          !loading.hidden) && player.currentTime < frameStart + (slideVisible() ? 0.25 : 0.08))) return;
     player.classList.add('is-visible');
     player.classList.remove('is-priming');
     var previous = visible;
@@ -232,6 +264,7 @@
     if (isSlide() || player !== active || recovering || !playlist.length) return;
     clearTimeout(retry);
     recovering = true;
+    clearStartGate();
     if (isFinite(player.currentTime) && player.currentTime > 0.1) resumeAt = player.currentTime;
     showWaiting(0);
     showStatus('영상을 다시 연결하는 중입니다.');
@@ -340,7 +373,7 @@
     if (!document.hidden) {
       keepAwake();
       lastProgress = Date.now();
-      if (playlist.length && !isSlide() && !recovering && !blocked && active.paused && !active.ended) play(active);
+      if (playlist.length && !isSlide() && !starting && !recovering && !blocked && active.paused && !active.ended) play(active);
     }
   });
   setInterval(function () {
@@ -348,6 +381,7 @@
     if (!playlist.length || isSlide() || recovering || blocked) return;
     var quiet = Date.now() - lastProgress;
     if (quiet > 30000) handleError(active);
+    else if (starting) return;
     else if (quiet > 12000 && !pendingSeek && active.paused && !active.ended && !active.error) play(active);
   }, 2000);
   setInterval(keepAwake, 30000);

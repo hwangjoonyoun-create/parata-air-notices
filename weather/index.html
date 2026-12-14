@@ -26,6 +26,7 @@ main{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;
 .ctry b{font-size:34px;font-weight:800}
 .ctry span{font-size:22px;color:var(--mute)}
 .ctry.more{margin-top:20px}
+.col.multi{gap:8px}.col.multi .ctry{height:54px}.col.multi .ctry.more{margin-top:6px}.col.multi .c{height:150px;flex-shrink:0}
 .c{background:var(--card);border-radius:16px;height:158px;padding:14px 24px 12px 22px;display:grid;grid-template-columns:250px 140px minmax(0,1fr);grid-template-rows:1fr auto;column-gap:20px;border-left:10px solid var(--cat)}
 .a{display:flex;flex-direction:column;justify-content:center;line-height:1.15}
 .id{font-size:36px;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:12px}
@@ -45,6 +46,7 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 #note{color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){main{transition:opacity .6s}main.fade{opacity:0}}
 </style>
+<link rel="stylesheet" href="design-samples.css">
 </head>
 <body>
 <div id="stage">
@@ -67,12 +69,14 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 // 실제 TV용으로 올릴 때는 이 주소에 날씨 함수 주소를 넣습니다. 비워 두면 아래 고정 자료로 보여 줍니다.
 const WX_URL = 'https://raw.githubusercontent.com/hwangjoonyoun-create/parata-air-notices/weather-data/latest.json';
 const REFRESH = 30 * 60 * 1000, SLIDE = 12000;
+const design = (location.search.match(/[?&]design=([123])(?:&|$)/) || [])[1] || '';
+if (design) document.body.dataset.design = design;
 
 const AP = {
   RKSI:['인천','Asia/Seoul'], RKSS:['김포','Asia/Seoul'], RKPC:['제주','Asia/Seoul'], RKNY:['양양','Asia/Seoul'],
   RJAA:['나리타','Asia/Tokyo'], RJBB:['간사이','Asia/Tokyo'], RJCC:['삿포로 신치토세','Asia/Tokyo'],
   VVDN:['다낭','Asia/Ho_Chi_Minh'], VVCR:['나트랑 깜라인','Asia/Ho_Chi_Minh'], VVNB:['하노이','Asia/Ho_Chi_Minh'],
-  ZGSZ:['선전','Asia/Shanghai'], KLAX:['로스앤젤레스','America/Los_Angeles']
+  ZGSZ:['선전','Asia/Shanghai'], ZSHC:['항저우','Asia/Shanghai'], ZSPD:['상하이 푸동','Asia/Shanghai'], KLAX:['로스앤젤레스','America/Los_Angeles']
 };
 const KR_FLAG = (() => {
   const bar = (y, solid) => solid ? '<rect x="-3" y="' + (y - .5) + '" width="6" height="1"/>' : '<rect x="-3" y="' + (y - .5) + '" width="2.65" height="1"/><rect x=".35" y="' + (y - .5) + '" width="2.65" height="1"/>';
@@ -92,7 +96,7 @@ const C = {
   KR:{name:'대한민국', ids:['RKSI','RKSS','RKPC','RKNY']},
   JP:{name:'일본', ids:['RJAA','RJBB','RJCC']},
   VN:{name:'베트남', ids:['VVDN','VVCR','VVNB']},
-  CN:{name:'중국', ids:['ZGSZ']},
+  CN:{name:'중국', ids:['ZGSZ','ZSHC','ZSPD']},
   US:{name:'미국', ids:['KLAX']}
 };
 // 한 화면 = 두 칸, 칸마다 나라(국기) 아래 도시를 세로로
@@ -216,10 +220,12 @@ const grid = document.getElementById('grid');
 
 function card(id, now){
   const [name, tz] = AP[id], raw = data.metar[id];
-  if(!raw) return '<div class="c" style="--cat:var(--line)"><div class="a"><span class="id">' + id + '</span><span class="nm">' + name + '</span></div><div class="t"></div><div class="d"><div class="wx">관측 자료 없음</div></div></div>';
+  const country = Object.keys(C).find(k => C[k].ids.includes(id));
+  const flag = design === '2' || design === '3' ? '<span class="airport-flag">' + FLAGS[country] + '</span>' : '';
+  if(!raw) return '<div class="c" style="--cat:var(--line)"><div class="a"><span class="id">' + id + '</span><span class="nm">' + flag + name + '</span></div><div class="t"></div><div class="d"><div class="wx">관측 자료 없음</div></div></div>';
   const o = parseMetar(raw);
   return '<div class="c" style="--cat:' + CATC[o.cat] + '">' +
-    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + name + '</span><span class="lt">현지 ' + localTime(tz, now) + ' · 관측 ' + esc(o.obs || '') + '</span></div>' +
+    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + flag + name + '</span><span class="lt">현지 ' + localTime(tz, now) + ' · 관측 ' + esc(o.obs || '') + '</span></div>' +
     '<div class="t">' + (o.t ?? '–') + '°</div>' +
     '<div class="d"><dl><dt>바람</dt><dd>' + esc(o.wind || '–') + '</dd><dt>시정</dt><dd>' + esc(o.vis || '–') + '</dd>' +
     '<dt>구름</dt><dd>' + esc(o.cloud) + '</dd><dt>QNH</dt><dd>' + esc(o.qnh || '–') + '</dd></dl>' +
@@ -229,7 +235,9 @@ function card(id, now){
 
 function render(){
   const g = GROUPS[gi], now = WX_URL ? new Date() : new Date(data.at);
-  grid.innerHTML = g.cols.map(col => '<div class="col">' + col.map((k, j) =>
+  if(design === '2' || design === '3') {
+    grid.innerHTML = [].concat(...g.cols).map(k => C[k].ids.map(id => card(id, now)).join('')).join('');
+  } else grid.innerHTML = g.cols.map(col => '<div class="col' + (col.length > 1 ? ' multi' : '') + '">' + col.map((k, j) =>
     '<div class="ctry' + (j ? ' more' : '') + '">' + FLAGS[k] + '<b>' + C[k].name + '</b><span>' + C[k].ids.length + '개 공항</span></div>' +
     C[k].ids.map(id => card(id, now)).join('')).join('') + '</div>').join('');
   document.getElementById('group').textContent = g.name;

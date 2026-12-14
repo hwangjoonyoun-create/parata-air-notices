@@ -1,0 +1,78 @@
+/* Optional prototypes. The TV's default view uses the original design. */
+body[data-design] #stage { background:var(--bg); }
+body[data-design] .airport-flag {display:inline-flex;vertical-align:middle;flex:0 0 auto;}
+body[data-design] .airport-flag svg {height:22px;width:33px;border-radius:2px;}
+body[data-design] .nm {display:flex;align-items:center;gap:9px;}
+body[data-design] dd {overflow:hidden;text-overflow:ellipsis;}
+
+/* 1. Brand lounge: restrained navy, pale blue and porcelain-white cards. */
+body[data-design="1"] {
+  color-scheme:light; --bg:#edf3f9; --card:#fff; --line:#d7e1ed; --ink:#132c50; --mute:#526784;
+  --acc:#135e9b; --vfr:#40c77a; --mvfr:#6caafa; --ifr:#ff797c; --lifr:#e082e7;
+}
+body[data-design="1"] #stage {padding:38px 64px 32px;}
+body[data-design="1"] header {padding:22px 32px 18px;background:#12335d;border-radius:15px;color:#fff;border:0;}
+body[data-design="1"] h1 {font-size:50px;font-weight:800;}
+body[data-design="1"] #group,body[data-design="1"] .clk span {color:#b7cbe2;}
+body[data-design="1"] .clk.z b {color:#84d5ff;}
+body[data-design="1"] main {padding-top:12px;gap:26px;}
+body[data-design="1"] .ctry {height:52px;margin-top:0;gap:12px;}
+body[data-design="1"] .ctry svg {height:36px;box-shadow:0 0 0 1px #afbdcf;}
+body[data-design="1"] .ctry b {font-size:30px;}
+body[data-design="1"] .ctry span {font-size:20px;}
+body[data-design="1"] .c {height:153px;border-radius:10px;border-left-width:6px;box-shadow:0 2px 8px #18385b12;grid-template-columns:235px 132px minmax(0,1fr);padding:13px 20px;column-gap:18px;}
+body[data-design="1"] .col.multi .ctry {height:49px;}
+body[data-design="1"] .col.multi .c {height:146px;}
+body[data-design="1"] .id {font-size:35px;}
+body[data-design="1"] .t {color:#1b4776;font-size:68px;}
+body[data-design="1"] .cat {border-radius:5px;}
+body[data-design="1"] .taf {font-size:18px;}
+body[data-design="1"] footer {font-size:21px;}
+
+/* 2. Operations briefing: one wide row per airport; attention goes to conditions. */
+body[data-design="2"] {
+  color-scheme:dark; --bg:#09121d; --card:#122232; --line:#2b4056; --ink:#f2f6fa; --mute:#9cb0c3; --acc:#65d6ed;
+}
+body[data-design="2"] #stage {padding:36px 64px 34px;}
+body[data-design="2"] header {padding:0 0 18px;border-bottom:2px solid #46627c;}
+body[data-design="2"] h1 {font-size:54px;letter-spacing:-1.5px;}
+body[data-design="2"] #group {font-size:24px;}
+body[data-design="2"] .clk b {font-size:52px;}
+body[data-design="2"] main {display:grid;grid-template-columns:1fr;grid-template-rows:repeat(7,minmax(0,1fr));align-content:stretch;gap:8px;padding:17px 0 0;min-height:0;}
+body[data-design="2"] .c {height:auto;min-height:0;border-radius:4px;border-left-width:8px;padding:8px 22px;grid-template-columns:263px 125px 630px minmax(0,1fr);grid-template-rows:1fr;column-gap:20px;align-items:center;}
+body[data-design="2"] .c:nth-child(even) {background:#16293a;}
+body[data-design="2"] .id {font-size:33px;}
+body[data-design="2"] .nm {font-size:23px;}
+body[data-design="2"] .lt {font-size:17px;}
+body[data-design="2"] .cat {font-size:18px;border-radius:4px;}
+body[data-design="2"] .t {font-size:58px;color:#f7fbff;}
+body[data-design="2"] .d {gap:1px;}
+body[data-design="2"] dl {grid-template-columns:65px minmax(0,1fr) 65px minmax(0,1fr);column-gap:8px;font-size:22px;}
+body[data-design="2"] .wx {font-size:19px;min-height:0;}
+body[data-design="2"] .taf {grid-column:auto;align-self:stretch;display:flex;flex-direction:row;align-content:center;align-items:center;gap:5px;white-space:normal;overflow:hidden;border-top:0;border-left:1px solid var(--line);padding:0 0 0 18px;font-size:20px;line-height:1.25;display:block;align-self:center;max-height:76px;}
+body[data-design="2"] .taf b:first-child {color:var(--acc);}
+body[data-design="2"] footer {padding-top:12px;font-size:20px;}
+
+/* 3. Premium digital signage: larger temperature and status in a 4 + 3 grid. */
+body[data-design="3"] {
+  color-scheme:dark; --bg:#081b2b; --card:#142c42; --line:#36536a; --ink:#f5fbff; --mute:#b0c5d2; --acc:#7ce2f6;
+  --vfr:#45d58c; --mvfr:#68aaff; --ifr:#ff6366; --lifr:#e780f0;
+}
+body[data-design="3"] #stage {background:linear-gradient(125deg,#0a2035 0%,#14374c 49%,#102438 100%);padding:36px 58px 31px;}
+body[data-design="3"] header {padding-bottom:15px;border-color:#507487;}
+body[data-design="3"] h1 {font-size:53px;font-weight:800;}
+body[data-design="3"] .clk.z b {color:#84e0ef;}
+body[data-design="3"] main {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:18px;padding-top:18px;min-height:0;align-content:stretch;}
+body[data-design="3"] .c {height:auto;grid-column:span 2;grid-template-columns:1fr auto;grid-template-rows:112px minmax(0,1fr) 78px;column-gap:6px;row-gap:6px;padding:18px 20px 13px;border-radius:17px;border-left-width:0;border-top:7px solid var(--cat);background:linear-gradient(140deg,#1b3b50,#142a3f);box-shadow:0 4px 22px #06142044;}
+body[data-design="3"] .c:nth-child(5){grid-column:2/span 2;}
+body[data-design="3"] .a {justify-content:flex-start;}
+body[data-design="3"] .id {font-size:34px;gap:7px;}
+body[data-design="3"] .cat {font-size:16px;padding:4px 8px;border-radius:6px;}
+body[data-design="3"] .nm {font-size:24px;margin-top:6px;}
+body[data-design="3"] .lt {font-size:18px;white-space:nowrap;margin-top:6px;}
+body[data-design="3"] .t {font-size:69px;align-self:start;margin-top:10px;}
+body[data-design="3"] .d {grid-column:1/-1;align-self:stretch;justify-content:space-evenly;}
+body[data-design="3"] dl {grid-template-columns:56px minmax(0,1fr) 54px minmax(0,1fr);font-size:21px;gap:13px 5px;line-height:1.4;}
+body[data-design="3"] .wx {font-size:21px;}
+body[data-design="3"] .taf {grid-column:1/-1;font-size:20px;white-space:normal;overflow:hidden;line-height:1.3;padding-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+body[data-design="3"] footer {font-size:20px;padding-top:15px;}

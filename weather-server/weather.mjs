@@ -1,5 +1,5 @@
 const AIRPORTS = ['RKSI', 'RKSS', 'RKPC', 'RKNY', 'RJAA', 'RJBB', 'RJCC',
-  'VVDN', 'VVCR', 'VVNB', 'ZGSZ', 'KLAX'];
+  'VVDN', 'VVCR', 'VVNB', 'ZGSZ', 'ZSHC', 'ZSPD', 'KLAX'];
 const API = 'https://aviationweather.gov/api/data/';
 const CACHE_SECONDS = 15 * 60;
 

@@ -92,9 +92,8 @@ body[data-design="3"] main.single-country .c:first-child {grid-column:2/span 2;}
 body[data-design] dd.cloud-value {min-width:0;overflow:hidden;white-space:nowrap;}
 .cloud-text {display:inline-block;white-space:nowrap;width:max-content;max-width:none;vertical-align:top;}
 @keyframes cloud-pan {
-  0%,14% {transform:translateX(0);}
-  52%,66% {transform:translateX(var(--scroll-distance));}
-  98%,100% {transform:translateX(0);}
+  from {transform:translateX(0);}
+  to {transform:translateX(var(--scroll-distance));}
 }
 @keyframes card-unfold {
   from {opacity:0;transform:translateY(-10px);clip-path:inset(0 0 100% 0);}
@@ -102,7 +101,7 @@ body[data-design] dd.cloud-value {min-width:0;overflow:hidden;white-space:nowrap
 }
 @media (prefers-reduced-motion:no-preference) {
   body[data-design="1"] .c {animation:card-unfold .45s ease-out var(--unfold-delay,0ms) both;}
-  .cloud-text.scroll {animation:cloud-pan var(--scroll-duration,7s) ease-in-out 1s infinite;}
+  .cloud-text.scroll {animation:cloud-pan var(--scroll-duration,7s) linear 1.2s 1 forwards;}
 }
 @media (prefers-reduced-motion:reduce) {
   body[data-design] dd.cloud-value,.cloud-text {white-space:normal;overflow-wrap:anywhere;width:auto;}

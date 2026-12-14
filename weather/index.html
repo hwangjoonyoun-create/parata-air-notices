@@ -46,7 +46,7 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 #note{color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){main{transition:opacity .6s}main.fade{opacity:0}}
 </style>
-<link rel="stylesheet" href="design-samples.css?v=3">
+<link rel="stylesheet" href="design-samples.css?v=4">
 </head>
 <body>
 <div id="stage">
@@ -264,7 +264,7 @@ function configureClouds(){
     line.classList.toggle('scroll', overflow > 1);
     if(overflow > 1) {
       line.style.setProperty('--scroll-distance', -overflow + 'px');
-      line.style.setProperty('--scroll-duration', Math.max(5, Math.min(10, overflow / 25 * 2 + 3)) + 's');
+      line.style.setProperty('--scroll-duration', Math.max(5, Math.min(10, overflow / 15 + 2)) + 's');
     }
   });
 }

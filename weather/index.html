@@ -46,7 +46,7 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 #note{color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){main{transition:opacity .6s}main.fade{opacity:0}}
 </style>
-<link rel="stylesheet" href="design-samples.css?v=5">
+<link rel="stylesheet" href="design-samples.css?v=6">
 </head>
 <body>
 <div id="stage">
@@ -278,6 +278,7 @@ function tick(){
 }
 
 function next(i){
+  if (i === undefined && parent !== window && gi === GROUPS.length - 1) return;
   grid.classList.add('fade');
   setTimeout(() => { gi = i ?? (gi + 1) % GROUPS.length; render(); grid.classList.remove('fade'); }, 500);
 }
@@ -337,9 +338,10 @@ function fit(){
 
 document.getElementById('dots').addEventListener('click', e => { const i = e.target.dataset.i; if(i !== undefined) next(Number(i)); });
 addEventListener('resize', fit);
-fit(); tick(); render(); load();
+fit(); tick(); render();
+load().then(() => setInterval(() => next(), SLIDE), () => setInterval(() => next(), SLIDE));
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(configureClouds);
-setInterval(tick, 10000); setInterval(() => next(), SLIDE); setInterval(load, REFRESH);
+setInterval(tick, 10000); setInterval(load, REFRESH);
 }
 </script>
 </body>

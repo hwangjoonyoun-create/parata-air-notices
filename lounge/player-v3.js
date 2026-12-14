@@ -54,6 +54,7 @@
   var slideTimer = null;
   var slideLoadTimer = null;
   var slideRun = 0;
+  var slideExitTimer = null;
   function isSlide(item) {
     if (arguments.length === 0) item = playlist[index];
     return !!item && typeof item === 'object' && item.type === 'slide';
@@ -62,6 +63,9 @@
     clearTimeout(slideTimer);
     clearTimeout(slideLoadTimer);
     clearTimeout(infoReadyTimer);
+    clearTimeout(slideExitTimer);
+    slideExitTimer = null;
+    slideFrame.classList.remove('is-ending');
     if (infoReadyHandler) window.removeEventListener('message', infoReadyHandler);
     infoReadyHandler = null;
     slideTimer = null;
@@ -117,7 +121,7 @@
     slideLoadTimer = setTimeout(function () {
       if (run === slideRun && isSlide()) advance();
     }, 15000);
-    slideFrame.src = item.src + (item.src.indexOf('?') >= 0 ? '&' : '?') + (item.src === 'schedule.html' ? 'v=lounge-schedule-v4' : 'v=lounge-opt-v2');
+    slideFrame.src = item.src + (item.src.indexOf('?') >= 0 ? '&' : '?') + (item.src === 'schedule.html' ? 'v=info-hold-v5' : 'v=info-hold-v5');
   }
 
   function keepAwake() {
@@ -233,7 +237,7 @@
 
   function showVideo(player) {
     if (player !== active || isSlide()) return;
-    if (recovering) return;
+    if (recovering || slideExitTimer !== null) return;
     // Keep the old frame visible until the incoming video actually advances.
     if (player !== visible) player.classList.add('is-priming');
     if (pendingSeek || player.readyState < (slideVisible() ? 3 : 2) ||
@@ -254,7 +258,14 @@
       previous.preload = 'none';
       previous.load();
     }
-    hideSlide();
+    if (slideVisible()) {
+      slideFrame.classList.add('is-ending');
+      slideExitTimer = setTimeout(function () {
+        slideExitTimer = null;
+        if (player === active && !isSlide() && player.readyState >= 2) hideSlide();
+        else slideFrame.classList.remove('is-ending');
+      }, 650);
+    } else hideSlide();
     dismissWaiting();
     lastProgress = Date.now();
     if (soundEnabled && player.muted) showStatus('화면을 누르면 소리가 켜집니다.');

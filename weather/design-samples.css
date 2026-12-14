@@ -15,10 +15,10 @@ body[data-design="1"] header {padding:22px 32px 18px;background:#12335d;border-r
 body[data-design="1"] h1 {font-size:50px;font-weight:800;}
 body[data-design="1"] #group,body[data-design="1"] .clk span {color:#b7cbe2;}
 body[data-design="1"] .clk.z b {color:#84d5ff;}
-body[data-design="1"] main {padding-top:18px;gap:26px;}
-body[data-design="1"] .ctry {height:52px;margin-top:0;gap:12px;}
-body[data-design="1"] .ctry svg {height:36px;box-shadow:0 0 0 1px #afbdcf;}
-body[data-design="1"] .ctry b {font-size:30px;}
+body[data-design="1"] main {padding-top:36px;gap:26px;}
+body[data-design="1"] .ctry {height:62px;margin-top:0;gap:12px;}
+body[data-design="1"] .ctry svg {height:43.2px;box-shadow:0 0 0 1px #afbdcf;}
+body[data-design="1"] .ctry b {font-size:36px;}
 body[data-design="1"] .ctry span {font-size:20px;}
 body[data-design="1"] .c {height:153px;border-radius:10px;border-left-width:6px;box-shadow:0 2px 8px #18385b12;grid-template-columns:235px 132px minmax(0,1fr);padding:13px 20px;column-gap:18px;}
 body[data-design="1"] .col.multi .ctry {height:49px;}

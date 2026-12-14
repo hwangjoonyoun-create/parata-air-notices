@@ -46,15 +46,15 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 #note{color:var(--acc)}
 @media(prefers-reduced-motion:no-preference){main{transition:opacity .6s}main.fade{opacity:0}}
 </style>
-<link rel="stylesheet" href="design-samples.css?v=2">
+<link rel="stylesheet" href="design-samples.css?v=3">
 </head>
 <body>
 <div id="stage">
   <header>
-    <div><h1>현재 날씨 · 취항공항</h1><div id="group"></div></div>
+    <div><h1>주요 공항 현재 날씨</h1><div id="group"></div></div>
     <div class="clocks">
       <div class="clk"><b id="kst">--:--</b><span>KST 서울</span></div>
-      <div class="clk z"><b id="utc">--:--Z</b><span>UTC</span></div>
+      <div class="clk z"><b id="utc">--:--</b><span>UTC</span></div>
     </div>
   </header>
   <main id="grid"></main>
@@ -69,14 +69,14 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 // 실제 TV용으로 올릴 때는 이 주소에 날씨 함수 주소를 넣습니다. 비워 두면 아래 고정 자료로 보여 줍니다.
 const WX_URL = 'https://raw.githubusercontent.com/hwangjoonyoun-create/parata-air-notices/weather-data/latest.json';
 const REFRESH = 30 * 60 * 1000, SLIDE = 12000;
-const design = (location.search.match(/[?&]design=([123])(?:&|$)/) || [])[1] || '';
+const design = (location.search.match(/[?&]design=([123])(?:&|$)/) || [])[1] || '1';
 if (design) document.body.dataset.design = design;
 
 const AP = {
   RKSI:['인천','Asia/Seoul'], RKSS:['김포','Asia/Seoul'], RKPC:['제주','Asia/Seoul'], RKNY:['양양','Asia/Seoul'],
   RJAA:['나리타','Asia/Tokyo'], RJBB:['간사이','Asia/Tokyo'], RJCC:['삿포로 신치토세','Asia/Tokyo'],
   VVDN:['다낭','Asia/Ho_Chi_Minh'], VVCR:['나트랑 깜라인','Asia/Ho_Chi_Minh'], VVNB:['하노이','Asia/Ho_Chi_Minh'],
-  ZGSZ:['선전','Asia/Shanghai'], ZSHC:['항저우','Asia/Shanghai'], ZSPD:['상하이 푸동','Asia/Shanghai'], KLAX:['로스앤젤레스','America/Los_Angeles']
+  ZGSZ:['선전','Asia/Shanghai'], ZSHC:['항저우','Asia/Shanghai'], ZSPD:['상하이 푸동','Asia/Shanghai'], KLAX:['로스앤젤레스','America/Los_Angeles'], KLAS:['라스베이거스','America/Los_Angeles'], KSFO:['샌프란시스코','America/Los_Angeles']
 };
 const KR_FLAG = (() => {
   const bar = (y, solid) => solid ? '<rect x="-3" y="' + (y - .5) + '" width="6" height="1"/>' : '<rect x="-3" y="' + (y - .5) + '" width="2.65" height="1"/><rect x=".35" y="' + (y - .5) + '" width="2.65" height="1"/>';
@@ -97,12 +97,13 @@ const C = {
   JP:{name:'일본', ids:['RJAA','RJBB','RJCC']},
   VN:{name:'베트남', ids:['VVDN','VVCR','VVNB']},
   CN:{name:'중국', ids:['ZGSZ','ZSHC','ZSPD']},
-  US:{name:'미국', ids:['KLAX']}
+  US:{name:'미국', ids:['KLAX','KLAS','KSFO']}
 };
 // 한 화면 = 두 칸, 칸마다 나라(국기) 아래 도시를 세로로
 const GROUPS = [
   {name:'국내 · 일본', cols:[['KR'], ['JP']]},
-  {name:'동남아 · 중국 · 미주', cols:[['VN'], ['CN', 'US']]}
+  {name:'동남아 · 중국', cols:[['VN'], ['CN']]},
+  {name:'미국', cols:[['US']]}
 ];
 
 // 시제품용 고정 자료: 2026-12-13 0000Z 전후 실제 관측·예보 원문 (aviationweather.gov)
@@ -184,7 +185,7 @@ function parseMetar(raw){
   const unknown = sm === undefined || (o.vis !== 'CAVOK' && !o.clear && !o.clouds.length)
     || ceilings.some(c => c.h === null);
   o.cat = unknown ? 'N/A' : (ft < 500 || sm < 1) ? 'LIFR' : (ft < 1000 || sm < 3) ? 'IFR' : (ft <= 3000 || sm <= 5) ? 'MVFR' : 'VFR';
-  o.cloud = o.vis === 'CAVOK' ? '—' : o.clouds.length ? o.clouds.slice(0, 2).map(c => c.c + (c.h === null ? '///' : String(c.h / 100).padStart(3, '0')) + c.x).join(' ') : o.clear ? 'NSC' : '–';
+  o.cloud = o.vis === 'CAVOK' ? '—' : o.clouds.length ? o.clouds.map(c => c.c + (c.h === null ? '///' : String(c.h / 100).padStart(3, '0')) + c.x).join(' ') : o.clear ? 'NSC' : '–';
   return o;
 }
 
@@ -225,21 +226,24 @@ function card(id, now){
   if(!raw) return '<div class="c" style="--cat:var(--line)"><div class="a"><span class="id">' + id + '</span><span class="nm">' + flag + name + '</span></div><div class="t"></div><div class="d"><div class="wx">관측 자료 없음</div></div></div>';
   const o = parseMetar(raw);
   return '<div class="c" style="--cat:' + CATC[o.cat] + '">' +
-    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + flag + name + '</span><span class="lt">현지 ' + localTime(tz, now) + ' · 관측 ' + esc(o.obs || '') + '</span></div>' +
+    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + flag + name + '</span><span class="lt">' + (design === '1' ? '' : '현지 ' + localTime(tz, now) + ' · ') + '관측 ' + esc(o.obs || '') + '</span></div>' +
     '<div class="t">' + (o.t ?? '–') + '°</div>' +
     '<div class="d"><dl><dt>바람</dt><dd>' + esc(o.wind || '–') + '</dd><dt>시정</dt><dd>' + esc(o.vis || '–') + '</dd>' +
-    '<dt>구름</dt><dd>' + esc(o.cloud) + '</dd><dt>QNH</dt><dd>' + esc(o.qnh || '–') + '</dd></dl>' +
+    '<dt>구름</dt><dd class="cloud-value"><span class="cloud-text">' + esc(o.cloud) + '</span></dd><dt>QNH</dt><dd>' + esc(o.qnh || '–') + '</dd></dl>' +
     '<div class="wx">' + esc(o.wx.join(', ')) + '</div></div>' +
     '<div class="taf">' + tafTrend(data.taf[id], WX_URL ? Date.now() : Date.parse(data.at)) + '</div></div>';
 }
 
 function render(){
   const g = GROUPS[gi], now = WX_URL ? new Date() : new Date(data.at);
+  grid.classList.toggle('single-country', g.cols.length === 1);
   if(design === '2' || design === '3') {
     grid.innerHTML = [].concat(...g.cols).map(k => C[k].ids.map(id => card(id, now)).join('')).join('');
   } else grid.innerHTML = g.cols.map(col => '<div class="col' + (col.length > 1 ? ' multi' : '') + '">' + col.map((k, j) =>
-    '<div class="ctry' + (j ? ' more' : '') + '">' + FLAGS[k] + '<b>' + C[k].name + '</b><span>' + C[k].ids.length + '개 공항</span></div>' +
+    '<div class="ctry' + (j ? ' more' : '') + '">' + FLAGS[k] + '<b>' + C[k].name + '</b><span>' + '현지 <span class="country-time" data-tz="' + AP[C[k].ids[0]][1] + '">' + localTime(AP[C[k].ids[0]][1], now) + '</span></span></div>' +
     C[k].ids.map(id => card(id, now)).join('')).join('') + '</div>').join('');
+  grid.querySelectorAll('.c').forEach((el, i) => el.style.setProperty('--unfold-delay', (i * 130) + 'ms'));
+  requestAnimationFrame(configureClouds);
   document.getElementById('group').textContent = g.name;
   document.getElementById('dots').innerHTML = GROUPS.map((_, i) => '<i class="' + (i === gi ? 'on' : '') + '" data-i="' + i + '"></i>').join('');
   const note = document.getElementById('note');
@@ -253,10 +257,23 @@ function render(){
   }
 }
 
+function configureClouds(){
+  grid.querySelectorAll('.cloud-value').forEach(cell => {
+    const line = cell.querySelector('.cloud-text');
+    const overflow = Math.ceil(line.scrollWidth - cell.clientWidth);
+    line.classList.toggle('scroll', overflow > 1);
+    if(overflow > 1) {
+      line.style.setProperty('--scroll-distance', -overflow + 'px');
+      line.style.setProperty('--scroll-duration', Math.max(5, Math.min(10, overflow / 25 * 2 + 3)) + 's');
+    }
+  });
+}
+
 function tick(){
   const n = new Date(), p = v => String(v).padStart(2, '0');
   document.getElementById('kst').textContent = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hour12:false}).format(n);
-  document.getElementById('utc').textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes()) + 'Z';
+  document.getElementById('utc').textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes());
+  grid.querySelectorAll('.country-time').forEach(el => { el.textContent = localTime(el.dataset.tz, n); });
 }
 
 function next(i){
@@ -288,6 +305,7 @@ function fit(){
 document.getElementById('dots').addEventListener('click', e => { const i = e.target.dataset.i; if(i !== undefined) next(Number(i)); });
 addEventListener('resize', fit);
 fit(); tick(); render(); load();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(configureClouds);
 setInterval(tick, 10000); setInterval(() => next(), SLIDE); setInterval(load, REFRESH);
 }
 </script>

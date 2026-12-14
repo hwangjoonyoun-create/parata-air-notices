@@ -77,3 +77,33 @@ body[data-design="3"] dl {grid-template-columns:48px minmax(0,1.2fr) 45px minmax
 body[data-design="3"] .wx {font-size:21px;}
 body[data-design="3"] .taf {grid-column:1/-1;font-size:19px;white-space:normal;overflow:hidden;line-height:1.27;padding-top:7px;max-height:57px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
 body[data-design="3"] footer {font-size:20px;padding-top:15px;}
+
+/* Selected lounge layout: country-level local time and independent US page. */
+body[data-design="1"] .ctry .country-time {font-size:23px;font-weight:700;color:#153b64;font-variant-numeric:tabular-nums;}
+body[data-design="1"] main.single-country {grid-template-columns:minmax(0,1fr);justify-items:center;}
+body[data-design="1"] main.single-country .col {width:100%;max-width:1240px;}
+body[data-design="1"] main.single-country .c {height:183px;grid-template-columns:300px 160px minmax(0,1fr);padding:17px 24px;}
+body[data-design="1"] main.single-country .t {font-size:78px;}
+body[data-design="1"] main.single-country .ctry {margin-top:8px;}
+body[data-design="2"] main.single-country {grid-template-rows:repeat(3,minmax(0,150px));}
+body[data-design="3"] main.single-country {grid-template-rows:minmax(0,415px);}
+body[data-design="3"] main.single-country .c:first-child {grid-column:2/span 2;}
+
+body[data-design] dd.cloud-value {min-width:0;overflow:hidden;white-space:nowrap;}
+.cloud-text {display:inline-block;white-space:nowrap;width:max-content;max-width:none;vertical-align:top;}
+@keyframes cloud-pan {
+  0%,14% {transform:translateX(0);}
+  52%,66% {transform:translateX(var(--scroll-distance));}
+  98%,100% {transform:translateX(0);}
+}
+@keyframes card-unfold {
+  from {opacity:0;transform:translateY(-10px);clip-path:inset(0 0 100% 0);}
+  to {opacity:1;transform:translateY(0);clip-path:inset(0);}
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-design="1"] .c {animation:card-unfold .45s ease-out var(--unfold-delay,0ms) both;}
+  .cloud-text.scroll {animation:cloud-pan var(--scroll-duration,7s) ease-in-out 1s infinite;}
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-design] dd.cloud-value,.cloud-text {white-space:normal;overflow-wrap:anywhere;width:auto;}
+}

@@ -105,7 +105,7 @@
     var result = player.play();
     if (!result || typeof result.catch !== 'function') return;
     result.catch(function (error) {
-      if (player !== active || error.name !== 'NotAllowedError' || !player.paused) return;
+      if (isSlide() || player !== active || error.name !== 'NotAllowedError' || !player.paused) return;
       if (!player.muted) {
         player.muted = true;
         play(player);
@@ -148,24 +148,30 @@
   function showVideo(player) {
     if (player !== active || isSlide()) return;
     if (recovering) return;
+    // Keep the information frame above the incoming video until a frame
+    // has actually advanced. The 'playing' event alone can precede paint.
+    player.classList.add('is-visible');
+    if (slideFrame.classList.contains('is-visible') &&
+        (player.readyState < 2 || player.currentTime < 0.08)) {
+      return;
+    }
+    var previous = visible;
+    player.removeAttribute('aria-hidden');
+    player.setAttribute('aria-label', '파라타항공 라운지 영상');
+    visible = player;
+    if (previous !== player) {
+      previous.classList.remove('is-visible');
+      previous.setAttribute('aria-hidden', 'true');
+      previous.pause();
+      previous.removeAttribute('src');
+      previous.preload = 'none';
+      previous.load();
+    }
     hideSlide();
     loading.hidden = true;
     lastProgress = Date.now();
     if (soundEnabled && player.muted) showStatus('화면을 누르면 소리가 켜집니다.');
     else status.hidden = true;
-    if (visible === player) return;
-
-    var previous = visible;
-    player.classList.add('is-visible');
-    player.removeAttribute('aria-hidden');
-    player.setAttribute('aria-label', '파라타항공 라운지 영상');
-    visible = player;
-    previous.classList.remove('is-visible');
-    previous.setAttribute('aria-hidden', 'true');
-    previous.pause();
-    previous.removeAttribute('src');
-    previous.preload = 'none';
-    previous.load();
   }
 
   function preloadNext(player) {
@@ -255,6 +261,7 @@
       if (!isSlide() && player === active && player.currentTime > lastTime + 0.05) {
         lastTime = player.currentTime;
         lastProgress = Date.now();
+        if (slideFrame.classList.contains('is-visible')) showVideo(player);
         if (player.currentTime > 1) {
           failures = 0;
         }

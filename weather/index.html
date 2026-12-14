@@ -284,7 +284,7 @@ function next(i){
 async function load(){
   if(!WX_URL) return;
   try {
-    const response = await fetch(WX_URL, {cache:'no-store'});
+    const response = await fetch(WX_URL + '?v=' + Math.floor(Date.now() / 60000), {cache:'no-store'});
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const j = await response.json();
     if (!j || !j.metar || !j.taf || !Number.isFinite(Date.parse(j.fetched))) throw new Error('Invalid weather data');

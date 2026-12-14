@@ -25,7 +25,7 @@ function latestReports(rows, rawField, timeField) {
   return reports;
 }
 
-async function requestReports(type, fetcher) {
+async function requestOnce(type, fetcher) {
   const url = new URL(type, API);
   url.searchParams.set('ids', AIRPORTS.join(','));
   url.searchParams.set('format', 'json');
@@ -39,6 +39,18 @@ async function requestReports(type, fetcher) {
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('Invalid ' + type + ' response');
   return rows;
+}
+
+async function requestReports(type, fetcher) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await requestOnce(type, fetcher); }
+    catch (error) {
+      lastError = error;
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 750));
+    }
+  }
+  throw lastError;
 }
 
 export async function fetchWeather(fetcher = fetch) {

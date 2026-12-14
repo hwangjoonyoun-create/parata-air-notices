@@ -5,6 +5,7 @@
   var second = document.getElementById('standby');
   var status = document.getElementById('status');
   var playlist = [];
+  var fallbackPlaylist = ["https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/01.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/04.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/02.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/05.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/03.mp4","https://github.com/hwangjoonyoun-create/parata-air-notices/releases/download/lounge-playback-v2/06.mp4"];
   var active = first;
   var visible = first;
   var index = 0;
@@ -152,7 +153,7 @@
 
   function loadPlaylist() {
     var request = new XMLHttpRequest();
-    request.open('GET', 'playlist.json?v=' + Date.now(), true);
+    request.open('GET', 'playlist.json', true);
     request.timeout = 10000;
     request.onerror = request.ontimeout = retryPlaylist;
     request.onload = function () {
@@ -173,8 +174,8 @@
   }
 
   function retryPlaylist() {
-    showStatus('재생 목록을 불러오는 중입니다. 잠시 후 다시 시도합니다.');
-    retry = setTimeout(loadPlaylist, 10000);
+    playlist = fallbackPlaylist.slice();
+    playCurrent();
   }
 
   [first, second].forEach(function (player) {

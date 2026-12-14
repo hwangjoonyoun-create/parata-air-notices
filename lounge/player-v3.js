@@ -21,6 +21,23 @@
   var wakePending = false;
   var loading = document.getElementById('loading');
   var slideFrame = document.getElementById('information');
+  var waitingTimer = null;
+  function clearWaiting() {
+    clearTimeout(waitingTimer);
+    waitingTimer = null;
+  }
+  function showWaiting(delay) {
+    if (delay <= 0) { clearWaiting(); loading.hidden = false; return; }
+    if (waitingTimer !== null || !loading.hidden) return;
+    waitingTimer = setTimeout(function () {
+      waitingTimer = null;
+      loading.hidden = false;
+    }, delay);
+  }
+  function dismissWaiting() {
+    clearWaiting();
+    loading.hidden = true;
+  }
   var slideTimer = null;
   var slideLoadTimer = null;
   var slideRun = 0;
@@ -55,7 +72,7 @@
     slideFrame.onload = function () {
       if (run !== slideRun || !isSlide()) return;
       clearTimeout(slideLoadTimer);
-      loading.hidden = true;
+      dismissWaiting();
       slideFrame.classList.add('is-visible');
       slideFrame.removeAttribute('aria-hidden');
       var nextUrl = playlist[(index + 1) % playlist.length];
@@ -112,12 +129,15 @@
         return;
       }
       blocked = true;
+      showWaiting(0);
       showStatus('리모컨의 확인 버튼을 눌러 재생하세요.');
     });
   }
 
   function playCurrent(force) {
     clearTimeout(retry);
+    clearWaiting();
+    showWaiting(700);
     recovering = false;
     blocked = false;
     lastProgress = Date.now();
@@ -168,7 +188,7 @@
       previous.load();
     }
     hideSlide();
-    loading.hidden = true;
+    dismissWaiting();
     lastProgress = Date.now();
     if (soundEnabled && player.muted) showStatus('화면을 누르면 소리가 켜집니다.');
     else status.hidden = true;
@@ -190,7 +210,7 @@
     if (isSlide() || player !== active || recovering || !playlist.length) return;
     clearTimeout(retry);
     recovering = true;
-    if (visible === active) loading.hidden = false;
+    showWaiting(0);
     showStatus('영상을 다시 연결하는 중입니다.');
     if (attempted < 1) {
       attempted += 1;
@@ -261,12 +281,19 @@
       if (!isSlide() && player === active && player.currentTime > lastTime + 0.05) {
         lastTime = player.currentTime;
         lastProgress = Date.now();
-        if (slideFrame.classList.contains('is-visible')) showVideo(player);
+        if (slideFrame.classList.contains('is-visible') || !loading.hidden) showVideo(player);
+        else clearWaiting();
         if (player.currentTime > 1) {
           failures = 0;
         }
       }
       preloadNext(player);
+    });
+    player.addEventListener('waiting', function () {
+      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended) showWaiting(700);
+    });
+    player.addEventListener('stalled', function () {
+      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended && player.readyState < 3) showWaiting(700);
     });
     player.addEventListener('error', function () { handleError(player); });
     player.addEventListener('ended', function () { if (player === active && !recovering && !isSlide()) advance(); });

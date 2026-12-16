@@ -17,7 +17,7 @@ const aircraft={
 const keys=Object.keys(aircraft);
 const API='https://api.github.com/repos/hwangjoonyoun-create/parata-air-notices/contents/schedule.json?ref=schedule-data';
 const RAW='https://raw.githubusercontent.com/hwangjoonyoun-create/parata-air-notices/schedule-data/schedule.json';
-const EMBEDDED={"schema":1,"days":{"2026-12-14":{"updatedAt":"2026-12-13T18:12:30+09:00","groups":[{"type":"A330","reg":"HL8709","name":"YOOWON","flights":[["501","ICN","NRT","09:50","12:05"],["502","NRT","ICN","13:25","16:15"],["201","ICN","DAD","18:15","21:15"],["202","DAD","ICN","22:35","05:00"]]},{"type":"A330","reg":"HL8714","name":"VINCERO","flights":[["531","ICN","CTS","10:05","12:45"],["532","CTS","ICN","14:05","17:30"],["853","ICN","SZX","23:10","02:00"],["854","SZX","ICN","03:30","08:05"]]},{"type":"A330","reg":"HL8768","name":"CLOUD9","flights":[["503","ICN","NRT","11:20","13:40"],["504","NRT","ICN","15:05","18:00"]]},{"type":"A320","reg":"HL8742","name":"EDWARD","flights":[["511","ICN","KIX","08:55","10:45"],["512","KIX","ICN","11:45","13:45"],["513","ICN","KIX","14:45","16:35"],["514","KIX","ICN","17:35","19:35"]]},{"type":"A320","reg":"HL8741","name":"HENRY","flights":[["6501","GMP","CJU","06:10","07:25"],["6702","CJU","YNY","08:30","09:50"],["6701","YNY","CJU","10:45","12:05"],["6704","CJU","YNY","12:50","14:10"],["6703","YNY","CJU","15:00","16:20"],["6502","CJU","GMP","17:00","18:15"],["6503","GMP","CJU","19:10","20:25"],["6504","CJU","GMP","21:10","22:25"]]}]}}};
+const EMBEDDED={"schema":1,"days":{"2026-12-16":{"updatedAt":"2026-12-15T17:45:43+09:00","groups":[{"type":"A330","reg":"HL8709","name":"YOOWON","flights":[["501","ICN","NRT","09:50","12:05"],["502","NRT","ICN","13:25","16:15"],["201","ICN","DAD","18:15","23:15"],["202","DAD","ICN","00:35","05:00"]]},{"type":"A330","reg":"HL8714","name":"VINCERO","flights":[["531","ICN","CTS","10:05","12:45"],["532","CTS","ICN","14:05","17:30"],["205","ICN","CXR","20:35","02:10"],["206","CXR","ICN","03:30","08:15"]]},{"type":"A330","reg":"HL8768","name":"CLOUD9","flights":[["503","ICN","NRT","11:20","13:40"],["504","NRT","ICN","15:05","18:00"],["271","ICN","HAN","19:15","00:20"],["272","HAN","ICN","01:40","05:50"]]},{"type":"A320","reg":"HL8742","name":"EDWARD","flights":[["511","ICN","KIX","08:55","10:45"],["512","KIX","ICN","11:45","13:45"],["513","ICN","KIX","14:45","16:35"],["514","KIX","ICN","17:35","19:35"]]},{"type":"A320","reg":"HL8741","name":"HENRY","flights":[["6501","GMP","CJU","06:10","07:25"],["6702","CJU","YNY","08:30","09:50"],["6701","YNY","CJU","10:45","12:05"],["6704","CJU","YNY","12:50","14:10"],["6703","YNY","CJU","15:00","16:20"],["6502","CJU","GMP","17:00","18:15"],["6503","GMP","CJU","19:10","20:25"],["6504","CJU","GMP","21:10","22:25"]]}]},"2026-12-17":{"updatedAt":"2026-12-16T20:20:16+09:00","groups":[{"type":"A330","reg":"HL8768","name":"CLOUD9","flights":[["511","ICN","KIX","08:55","10:45"],["512","KIX","ICN","12:05","14:05"],["513","ICN","KIX","15:25","17:15"],["514","KIX","ICN","18:35","20:35"],["853","ICN","SZX","23:10","02:00"],["854","SZX","ICN","03:30","08:05"]]},{"type":"A330","reg":"HL8714","name":"VINCERO","flights":[["531","ICN","CTS","10:05","12:45"],["532","CTS","ICN","14:05","17:30"],["271","ICN","HAN","19:15","22:20"],["272","HAN","ICN","23:40","05:50"]]},{"type":"A330","reg":"HL8709","name":"YOOWON","flights":[["501","ICN","NRT","09:50","12:05"],["502","NRT","ICN","13:25","16:15"],["201","ICN","DAD","18:15","21:15"],["202","DAD","ICN","22:35","05:00"]]},{"type":"A320","reg":"HL8742","name":"EDWARD","flights":[["621M","ICN","HIN","07:00","07:50"]]},{"type":"A320","reg":"HL8741","name":"HENRY","flights":[["602P","GMP","ICN","15:00","16:00"],["205","ICN","CXR","20:35","00:10"],["206","CXR","ICN","01:10","07:55"]]}]}}};
 let dates=EMBEDDED, page=0,timer,shownKey='',shownStamp='',failed=false,displayed=false,transitioning=false,infoStarted=false;
 const $=id=>document.getElementById(id);
 function kstNow(){return new Date(Date.now()+9*3600000)}
@@ -25,13 +25,16 @@ const previewDate=(parent===window?new URLSearchParams(location.search).get('dat
 function dayKey(){return previewDate && /^\d{4}-\d{2}-\d{2}$/.test(previewDate) ? previewDate : kstNow().toISOString().slice(0,10)}
 function validTime(v){return typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)}
 function validRecord(r){
-  return !!r&&Number.isFinite(Date.parse(r.updatedAt))&&Array.isArray(r.groups)&&r.groups.length>0&&r.groups.every(g=>keys.includes(g.type)&&/^HL\d{4}$/.test(g.reg)&&typeof g.name==='string'&&/^[A-Za-z0-9 -]{0,30}$/.test(g.name)&&Array.isArray(g.flights)&&g.flights.length>0&&g.flights.every(f=>Array.isArray(f)&&f.length===5&&/^\d{1,4}$/.test(f[0])&&/^[A-Z]{3}$/.test(f[1])&&/^[A-Z]{3}$/.test(f[2])&&validTime(f[3])&&validTime(f[4])));
+  return !!r&&Number.isFinite(Date.parse(r.updatedAt))&&Array.isArray(r.groups)&&r.groups.length>0&&r.groups.every(g=>g&&keys.includes(g.type)&&/^HL\d{4}$/.test(g.reg)&&typeof g.name==='string'&&/^[A-Za-z0-9 -]{0,30}$/.test(g.name)&&Array.isArray(g.flights)&&g.flights.length>0&&g.flights.every(f=>Array.isArray(f)&&f.length===5&&/^\d{1,4}[MP]?$/.test(f[0])&&/^[A-Z]{3}$/.test(f[1])&&/^[A-Z]{3}$/.test(f[2])&&validTime(f[3])&&validTime(f[4])));
 }
 function mergeDates(j){
  if(!j||j.schema!==1||!j.days||typeof j.days!=='object')throw Error('Invalid schedule data');
  for(const [d,r] of Object.entries(j.days))if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&validRecord(r)&&(!dates.days[d]||Date.parse(r.updatedAt)>=Date.parse(dates.days[d].updatedAt)))dates.days[d]=r;
- const keep=dayKey();for(const d of Object.keys(dates.days))if(d<keep)delete dates.days[d];
+ const past=Object.keys(dates.days).filter(d=>d<dayKey()).sort();
+ for(const d of past.slice(0,-1))delete dates.days[d];
 }
+const cacheKey='parata.schedule.v1';
+try{mergeDates(JSON.parse(localStorage.getItem(cacheKey)))}catch{}
 function makePage(key){
  const z=aircraft[key],total=z.groups.reduce((s,g)=>s+g.flights.length,0);
  const hero='<div class="hero"><div><h2>'+key+'</h2><div class="desc">AIRBUS '+key+'-200</div></div><div class="stats"><div class="stat"><strong data-count="'+z.groups.length+'">0</strong><small>운항 항공기</small></div><div class="stat"><strong data-count="'+total+'">0</strong><small>계획 운항편</small></div></div><img class="aircraft" src="'+z.image+'" alt="파라타항공 '+key+' 이미지"></div>';
@@ -42,7 +45,8 @@ function makePage(key){
  }).join('')+'</div>';
 }
 function apply(){
- const d=dayKey(),r=dates.days[d],valid=validRecord(r),stamp=valid?r.updatedAt:'';
+ const today=dayKey();
+ const d=Object.keys(dates.days).filter(k=>k<=today&&validRecord(dates.days[k])).sort().pop()||today,r=dates.days[d],valid=validRecord(r),stamp=valid?r.updatedAt:'';
  const n=new Date(d+'T00:00:00Z'),weekday=['일','월','화','수','목','금','토'][n.getUTCDay()];
  $('scheduleTitle').innerHTML='<span class="date-part">'+(n.getUTCMonth()+1)+'월 '+n.getUTCDate()+'일</span> 운항스케줄';
  document.title=$('scheduleTitle').textContent+' · 파라타항공 라운지 TV';
@@ -53,13 +57,14 @@ function apply(){
   shownKey=d;shownStamp=stamp;if(displayed)countUp($('p'+page));
  }
  const count=valid?r.groups.length:0,flights=valid?r.groups.reduce((s,g)=>s+g.flights.length,0):0;
- $('totals').textContent=valid?'기종별 운항 계획 · '+count+'대 / '+flights+'편':'해당 날짜 운항표 미수신';
- $('dataNote').textContent=valid?'계획 운항편 · STD / STA 메일 표기 기준 · 메일 '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(r.updatedAt))+(failed?' · 접속 지연':''):'해당 날짜 최신 메일 확인 전 · 이전 자료 미표시';
+ $('totals').textContent=valid?(d!==today?'이전 운항표 · 오늘 자료 대기 중 · ':failed?'마지막 확인 자료 · ':'기종별 운항 계획 · ')+count+'대 / '+flights+'편':'해당 날짜 운항표 미수신';
+ $('dataNote').textContent=valid?'계획 운항편 · STD / STA 원문 기준 · 갱신 '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(r.updatedAt))+(failed?' · 접속 지연':''):'저장된 운항표 없음';
 }
 async function refresh(){
- let j;try{const response=await fetch(API,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const f=await response.json();j=JSON.parse(atob(f.content.replace(/\s/g,'')));mergeDates(j);failed=false;}catch(e){
-  try{const response=await fetch(RAW+'?v='+Math.floor(Date.now()/60000),{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);mergeDates(await response.json());failed=false;}catch(e){failed=true;}
+ let j;try{const response=await fetch(API,{cache:'no-store',signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(6000):undefined});if(!response.ok)throw Error('HTTP '+response.status);const f=await response.json();j=JSON.parse(atob(f.content.replace(/\s/g,'')));mergeDates(j);failed=false;}catch(e){
+  try{const response=await fetch(RAW+'?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(6000):undefined});if(!response.ok)throw Error('HTTP '+response.status);mergeDates(await response.json());failed=false;}catch(e){failed=true;}
  }
+ if(!previewDate)try{localStorage.setItem(cacheKey,JSON.stringify(dates))}catch{}
  apply();
  if(parent!==window)parent.postMessage({type:'lounge-info-ready'},location.origin);
 }

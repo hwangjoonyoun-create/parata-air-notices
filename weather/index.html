@@ -68,7 +68,7 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 {
 // 실제 TV용으로 올릴 때는 이 주소에 날씨 함수 주소를 넣습니다. 비워 두면 아래 고정 자료로 보여 줍니다.
 const WX_URL = 'https://raw.githubusercontent.com/hwangjoonyoun-create/parata-air-notices/weather-data/latest.json';
-const REFRESH = 30 * 60 * 1000, SLIDE = 12000;
+const REFRESH = 10 * 60 * 1000, SLIDE = 12000;
 const design = (location.search.match(/[?&]design=([123])(?:&|$)/) || [])[1] || '1';
 if (design) document.body.dataset.design = design;
 
@@ -247,6 +247,9 @@ function render(){
   requestAnimationFrame(configureClouds);
   document.getElementById('group').textContent = g.name;
   document.getElementById('dots').innerHTML = GROUPS.map((_, i) => '<i class="' + (i === gi ? 'on' : '') + '" data-i="' + i + '"></i>').join('');
+  updateStatus();
+}
+function updateStatus(){
   const note = document.getElementById('note');
   if (!WX_URL) note.textContent = '시제품 자료 · 12/13 0000Z';
   else if (!live) note.textContent = failed ? '자료 수신 실패 · 재시도 예정' : '최신 자료 불러오는 중';
@@ -254,7 +257,9 @@ function render(){
     const fetched = new Date(data.at);
     const age = Date.now() - fetched.getTime();
     const time = fetched.toISOString().slice(11,16) + 'Z';
-    note.textContent = '수신 ' + time + ' · ' + (failed ? '갱신 실패' : age > 60 * 60 * 1000 ? '갱신 지연' : '30분 주기');
+    const ids = Object.keys(AP);
+    const m = ids.filter(id => !data.metar[id]).length, t = ids.filter(id => !data.taf[id]).length;
+    note.textContent = '수신 ' + time + ' · ' + (age > 30 * 60 * 1000 ? '갱신 지연' : failed ? '갱신 실패' : '30분 이내') + (m || t ? ' · 누락 M '+m+' / T '+t : '');
   }
 }
 
@@ -275,6 +280,7 @@ function tick(){
   document.getElementById('kst').textContent = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hour12:false}).format(n);
   document.getElementById('utc').textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes());
   grid.querySelectorAll('.country-time').forEach(el => { el.textContent = localTime(el.dataset.tz, n); });
+  updateStatus();
 }
 
 function next(i){
@@ -288,7 +294,7 @@ const WX_API_URL = 'https://api.github.com/repos/hwangjoonyoun-create/parata-air
 function validWX(j){ return !!j && j.metar && j.taf && Number.isFinite(Date.parse(j.fetched)); }
 async function readWX(url, githubApi) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = controller ? setTimeout(()=>controller.abort(),8000) : null;
+  const timer = controller ? setTimeout(()=>controller.abort(),url===WX_WORKER_URL ? 15000 : 6000) : null;
   let response;
   try { response = await fetch(url, {cache:'no-store', ...(controller ? {signal:controller.signal} : {})}); } finally { clearTimeout(timer); }
   if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -300,35 +306,33 @@ async function readWX(url, githubApi) {
   if (!validWX(j)) throw new Error('Invalid weather data');
   return j;
 }
+let loadingWX = false;
 async function load(){
-  if(!WX_URL) return;
+  if(!WX_URL || loadingWX) return;
+  loadingWX = true;
   let fresh = null;
-  function incomplete(x){return !x || !x.metar.RJGG || !x.metar.VHHH;}
-  function combine(a,b){if(!a)return b;if(!b)return a;const newer=Date.parse(a.fetched)>=Date.parse(b.fetched)?a:b,older=newer===a?b:a;if(Date.now()-Date.parse(older.fetched)>45*60*1000)return newer;return {fetched:newer.fetched,metar:{...older.metar,...newer.metar},taf:{...older.taf,...newer.taf}};}
-  // Fetch directly from the independent weather server, even when the
-  // GitHub scheduled refresh is late. Its response is cached for 15 minutes.
-  try { fresh = await readWX(WX_WORKER_URL, false); } catch (error) {}
-  if (incomplete(fresh) || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
-    try {
-      const api = await readWX(WX_API_URL, true);
-      fresh = combine(fresh,api);
-    } catch (error) {}
+  function incomplete(x){return !x || Object.keys(AP).some(id=>!x.metar[id] || !x.taf[id]);}
+  function newest(a,b){if(!a)return b;if(!b)return a;return Date.parse(a.fetched)>=Date.parse(b.fetched)?a:b;}
+  try {
+    try { fresh = await readWX(WX_WORKER_URL, false); } catch (error) {}
+    if (incomplete(fresh) || Date.now() - Date.parse(fresh.fetched) > 30 * 60 * 1000) {
+      const backups = await Promise.allSettled([
+        readWX(WX_API_URL,true),
+        readWX(WX_URL + '?v=' + Math.floor(Date.now()/60000),false)
+      ]);
+      for(const entry of backups)if(entry.status==='fulfilled')fresh=newest(fresh,entry.value);
+    }
+    // Never assign a newer timestamp to reports borrowed from an older snapshot.
+    if (fresh && (!live || Date.parse(fresh.fetched) >= Date.parse(data.at))) {
+      data = {at:fresh.fetched, metar:fresh.metar, taf:fresh.taf};
+      failed = !!fresh.stale;
+      live = true;
+    } else { failed = true; }
+  } finally {
+    loadingWX = false;
+    render();
+    if (parent !== window) parent.postMessage({type:'lounge-info-ready'},location.origin);
   }
-  if (incomplete(fresh) || Date.now() - Date.parse(fresh.fetched) > 45 * 60 * 1000) {
-    try {
-      const backup = await readWX(WX_URL + '?v=' + Math.floor(Date.now() / 60000), false);
-      fresh = combine(fresh,backup);
-    } catch (error) {}
-  }
-  if (fresh && (!live || Date.parse(fresh.fetched) >= Date.parse(data.at))) {
-    data = {at:fresh.fetched, metar:fresh.metar, taf:fresh.taf};
-    failed = false;
-    live = true;
-  } else {
-    failed = true;
-  }
-  render();
-  if (parent !== window) parent.postMessage({type:'lounge-info-ready'},location.origin);
 }
 
 function fit(){

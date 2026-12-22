@@ -2,12 +2,9 @@ name: Refresh lounge airport weather
 
 on:
   push:
-    branches: [main]
+    branches: [weather-backup-trigger]
     paths:
-      - 'weather-server/**'
-      - '.github/workflows/refresh-lounge-weather.yml'
-  schedule:
-    - cron: '7,37 * * * *'
+      - 'weather-server/external-trigger.json'
   workflow_dispatch:
 
 permissions:

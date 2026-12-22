@@ -68,7 +68,7 @@ footer{display:flex;align-items:center;justify-content:space-between;font-size:2
 {
 // 실제 TV용으로 올릴 때는 이 주소에 날씨 함수 주소를 넣습니다. 비워 두면 아래 고정 자료로 보여 줍니다.
 const WX_URL = 'https://raw.githubusercontent.com/hwangjoonyoun-create/parata-air-notices/weather-data/latest.json';
-const REFRESH = 10 * 60 * 1000, SLIDE = 12000;
+const SLIDE = 12000;
 const design = (location.search.match(/[?&]design=([123])(?:&|$)/) || [])[1] || '1';
 if (design) document.body.dataset.design = design;
 
@@ -290,10 +290,13 @@ function next(i){
 const WX_WORKER_URL = 'https://parata-lounge-weather.jyhwang-a4d.workers.dev/weather';
 const CACHE_KEY = 'parata-weather-last-good-v1';
 function validWX(j){ return !!j && Number.isFinite(Date.parse(j.fetched)) && Date.parse(j.fetched)<=Date.now()+60000 && Object.keys(AP).every(id=>typeof j.metar?.[id]==='string' && j.metar[id].trim() && typeof j.taf?.[id]==='string' && j.taf[id].trim()); }
-try {
-  const saved = JSON.parse(localStorage.getItem(CACHE_KEY));
-  if(validWX(saved)){data={at:saved.fetched,metar:saved.metar,taf:saved.taf};live=true;failed=true;}
-} catch(error){}
+function restoreWX(){
+  if(live) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if(validWX(saved)){data={at:saved.fetched,metar:saved.metar,taf:saved.taf};live=true;failed=true;}
+  } catch(error){}
+}
 
 async function readWX(url, githubApi) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -321,7 +324,7 @@ async function load(){
       live = true;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({fetched:fresh.fetched,metar:fresh.metar,taf:fresh.taf})); } catch(error){}
     } else { failed = true; }
-  } catch(error) { failed = true;
+  } catch(error) { failed = true; restoreWX();
   } finally {
     loadingWX = false;
     render();
@@ -339,7 +342,13 @@ addEventListener('resize', fit);
 fit(); tick(); render();
 load().then(() => setInterval(() => next(), SLIDE), () => setInterval(() => next(), SLIDE));
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(configureClouds);
-setInterval(tick, 10000); setInterval(load, REFRESH);
+setInterval(tick, 10000);
+function scheduleWX(){
+  const now = Date.now();
+  const next = Math.floor((now-5*60000)/1800000)*1800000+1800000+5*60000;
+  setTimeout(()=>{ scheduleWX(); load(); }, Math.max(1,next-now));
+}
+scheduleWX();
 }
 </script>
 </body>

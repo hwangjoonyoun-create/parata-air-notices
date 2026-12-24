@@ -226,7 +226,7 @@ function card(id, now){
   if(!raw) return '<div class="c" style="--cat:var(--line)"><div class="a"><span class="id">' + id + '</span><span class="nm">' + flag + name + '</span></div><div class="t"></div><div class="d"><div class="wx">관측 자료 없음</div></div></div>';
   const o = parseMetar(raw);
   return '<div class="c" style="--cat:' + CATC[o.cat] + '">' +
-    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + flag + name + '</span><span class="lt">' + (design === '1' ? '' : '현지 ' + localTime(tz, now) + ' · ') + '관측 ' + esc(o.obs || '') + '</span></div>' +
+    '<div class="a"><span class="id">' + id + '<span class="cat">' + o.cat + '</span></span><span class="nm">' + flag + name + '</span><span class="lt" data-wx-airport="' + id + '">' + (design === '1' ? '' : '현지 ' + localTime(tz, now) + ' · ') + '관측 ' + esc(o.obs || '') + '</span></div>' +
     '<div class="t">' + (o.t ?? '–') + '°</div>' +
     '<div class="d"><dl><dt>바람</dt><dd>' + esc(o.wind || '–') + '</dd><dt>시정</dt><dd>' + esc(o.vis || '–') + '</dd>' +
     '<dt>구름</dt><dd class="cloud-value"><span class="cloud-text">' + esc(o.cloud) + '</span></dd><dt>QNH</dt><dd>' + esc(o.qnh || '–') + '</dd></dl>' +
@@ -249,16 +249,33 @@ function render(){
   document.getElementById('dots').innerHTML = GROUPS.map((_, i) => '<i class="' + (i === gi ? 'on' : '') + '" data-i="' + i + '"></i>').join('');
   updateStatus();
 }
+function observationTime(raw, reference = Date.now()){
+  const m = String(raw || '').match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
+  if (!m) return NaN;
+  const d = +m[1], h = +m[2], min = +m[3], n = new Date(reference);
+  if (d<1 || d>31 || h>23 || min>59 || !Number.isFinite(n.getTime())) return NaN;
+  const candidates = [-1,0,1].map(offset => Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+offset,d,h,min))
+    .filter(t => new Date(t).getUTCDate()===d && t<=reference+5*60000);
+  return candidates.length ? Math.max(...candidates) : NaN;
+}
+function observationAge(raw, now = Date.now()){
+  const time = observationTime(raw,Date.parse(data.at));
+  return Number.isFinite(time) ? Math.max(0,Math.floor((now-time)/60000)) : Infinity;
+}
+function delayColor(minutes){ return minutes>=150 ? '#ff4d4f' : minutes>=60 ? '#ff9f43' : ''; }
 function updateStatus(){
   const note = document.getElementById('note');
   note.style.color = '';
-  if (!live) { note.textContent = failed ? '자료 수신 실패 · 저장 자료 없음' : '최신 자료 불러오는 중'; return; }
+  if (!live) { note.textContent = failed ? '자료 수신 실패 · 저장 자료 없음' : '최신 자료 불러오는 중'; if(failed)note.style.color='#ff4d4f'; return; }
+  const now = Date.now();
   const fetched = new Date(data.at);
-  const minutes = Math.max(0, Math.floor((Date.now()-fetched.getTime())/60000));
+  const ages = Object.keys(AP).map(id=>observationAge(data.metar[id],now));
+  const minutes = Math.max(...ages);
   const time = fetched.toISOString().slice(11,16)+'Z';
-  const duration = (minutes >= 60 ? Math.floor(minutes/60)+'시간 ' : '') + minutes%60+'분';
-  note.style.color = minutes >= 150 ? '#ff4d4f' : minutes >= 60 ? '#ff9f43' : '';
-  note.textContent = '마지막 수신 '+time+' · '+(minutes >= 60 || failed ? duration+' 지연' : minutes+'분 경과');
+  note.style.color = delayColor(minutes);
+  const duration = Number.isFinite(minutes) ? (minutes>=60 ? Math.floor(minutes/60)+'시간 ' : '')+minutes%60+'분' : '확인 불가';
+  note.textContent = '마지막 수신 '+time+' · 가장 오래된 관측 '+duration+(Number.isFinite(minutes)?(minutes>=60?' 지연':' 경과'):'')+(failed?' · 수신/자료 지연':'');
+  grid.querySelectorAll('[data-wx-airport]').forEach(el=>{el.style.color=delayColor(observationAge(data.metar[el.dataset.wxAirport],now));});
 }
 
 function configureClouds(){
@@ -289,7 +306,7 @@ function next(i){
 
 const WX_WORKER_URL = 'https://parata-lounge-weather.jyhwang-a4d.workers.dev/weather';
 const CACHE_KEY = 'parata-weather-last-good-v1';
-function validWX(j){ return !!j && Number.isFinite(Date.parse(j.fetched)) && Date.parse(j.fetched)<=Date.now()+60000 && Object.keys(AP).every(id=>typeof j.metar?.[id]==='string' && j.metar[id].trim() && typeof j.taf?.[id]==='string' && j.taf[id].trim()); }
+function validWX(j){ return !!j && Number.isFinite(Date.parse(j.fetched)) && Date.parse(j.fetched)<=Date.now()+60000 && Object.keys(AP).every(id=>typeof j.metar?.[id]==='string' && j.metar[id].trim() && Number.isFinite(observationTime(j.metar[id],Date.parse(j.fetched))) && typeof j.taf?.[id]==='string' && j.taf[id].trim()); }
 function restoreWX(){
   if(live) return;
   try {

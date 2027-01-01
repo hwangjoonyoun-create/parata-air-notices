@@ -12,6 +12,8 @@ on:
       - 'newyear-theme.js'
       - 'newyear-opening.mp4'
       - 'newyear-opening-poster.png'
+      - 'ceo-message.mp4'
+      - 'ceo-message-poster.png'
       - 'music-selector.js'
       - 'normalize_music.py'
       - '.github/workflows/deploy-notices.yml'
@@ -131,7 +133,7 @@ jobs:
               return match.group(0)
           markup = re.sub(r'<script>([\s\S]*?)</script>', remove_old_music, markup)
           page.write_text(markup, encoding='utf-8')
-          for name in ('newyear-opening.mp4', 'newyear-opening-poster.png'):
+          for name in ('newyear-opening.mp4', 'newyear-opening-poster.png', 'ceo-message.mp4', 'ceo-message-poster.png'):
               shutil.copy2(name, target / name)
           theme = Path('newyear-theme.js')
           if theme.exists():

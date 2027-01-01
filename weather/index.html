@@ -81,7 +81,7 @@ const AP = {
 const KR_FLAG = (() => {
   const bar = (y, solid) => solid ? '<rect x="-3" y="' + (y - .5) + '" width="6" height="1"/>' : '<rect x="-3" y="' + (y - .5) + '" width="2.65" height="1"/><rect x=".35" y="' + (y - .5) + '" width="2.65" height="1"/>';
   const tri = (x, y, r, p) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' + bar(-1.75, p[0]) + bar(0, p[1]) + bar(1.75, p[2]) + '</g>';
-  return '<svg viewBox="0 0 36 24" aria-label="대한민국 국기"><rect width="36" height="24" fill="#fff"/><g transform="rotate(33.69 18 12)"><circle cx="18" cy="12" r="6" fill="#0047a0"/><path d="M12 12A6 6 0 0 1 24 12A3 3 0 0 1 18 12A3 3 0 0 0 12 12Z" fill="#cd2e3a"/></g><g fill="#000">' +
+  return '<svg viewBox="0 0 36 24" aria-label="대한민국 국기"><rect width="36" height="24" fill="#fff"/><g transform="rotate(33.69 18 12)"><circle cx="18" cy="12" r="6" fill="#0047a0"/><path d="M12 12A6 6 0 0 1 24 12A3 3 0 0 0 18 12A3 3 0 0 1 12 12Z" fill="#cd2e3a"/></g><g fill="#000">' +
     tri(9.26, 6.18, -56.31, [1,1,1]) + tri(26.74, 6.18, 56.31, [0,1,0]) + tri(9.26, 17.82, 56.31, [1,0,1]) + tri(26.74, 17.82, -56.31, [0,0,0]) + '</g></svg>';
 })();
 const star = (cx, cy, r, rot) => { let d = ''; for(let i = 0; i < 10; i++){ const a = (rot - 90 + i * 36) * Math.PI / 180, rr = i % 2 ? r * .382 : r; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; };

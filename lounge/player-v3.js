@@ -243,6 +243,10 @@
     if (pendingSeek || player.readyState < (slideVisible() ? 3 : 2) ||
         ((player !== visible || slideFrame.classList.contains('is-visible') ||
           !loading.hidden) && player.currentTime < frameStart + (slideVisible() ? 0.25 : 0.08))) return;
+    if (slideVisible()) {
+      var remaining = isFinite(player.duration) ? player.duration - player.currentTime : 1;
+      if (bufferAhead(player) < Math.min(1, Math.max(0, remaining - 0.1))) return;
+    }
     player.classList.add('is-visible');
     player.classList.remove('is-priming');
     var previous = visible;
@@ -262,9 +266,9 @@
       slideFrame.classList.add('is-ending');
       slideExitTimer = setTimeout(function () {
         slideExitTimer = null;
-        if (player === active && !isSlide() && player.readyState >= 2) hideSlide();
+        if (player === active && !isSlide() && !player.paused && player.readyState >= 3) hideSlide();
         else slideFrame.classList.remove('is-ending');
-      }, 650);
+      }, 300);
     } else hideSlide();
     dismissWaiting();
     lastProgress = Date.now();
@@ -296,7 +300,7 @@
   }
 
   function preloadNext(player) {
-    if (isSlide() || player !== active || player !== visible || playlist.length < 2 ||
+    if (isSlide() || slideVisible() || player !== active || player !== visible || playlist.length < 2 ||
         !isFinite(player.duration) || player.paused || player.readyState < 3) return;
     var remaining = player.duration - player.currentTime;
     var ahead = bufferAhead(player);
@@ -406,7 +410,13 @@
       preloadNext(player);
     });
     player.addEventListener('waiting', function () {
-      if (player === active && !isSlide() && !recovering && !player.paused && !player.ended) showWaiting(WAIT_MS);
+      if (player !== active || isSlide() || recovering || player.paused || player.ended) return;
+      if (slideExitTimer !== null) {
+        clearTimeout(slideExitTimer);
+        slideExitTimer = null;
+        slideFrame.classList.remove('is-ending');
+      }
+      showWaiting(WAIT_MS);
     });
     player.addEventListener('stalled', function () {
       if (player === active && !isSlide() && !recovering && !player.paused && !player.ended && player.readyState < 3) showWaiting(WAIT_MS);
